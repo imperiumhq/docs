@@ -26,6 +26,12 @@
     ]
   },
   {
+    "title": "Plugins and themes",
+    "pages": [
+      "plugins"
+    ]
+  },
+  {
     "title": "Moving over",
     "pages": [
       "pterodactyl"
