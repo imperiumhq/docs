@@ -28,7 +28,9 @@
   {
     "title": "Plugins and themes",
     "pages": [
-      "plugins"
+      "plugins",
+      "plugins-quickstart",
+      "plugins-manifest"
     ]
   },
   {
