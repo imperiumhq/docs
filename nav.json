@@ -33,7 +33,8 @@
       "plugins-client",
       "plugins-ui",
       "plugins-server",
-      "plugins-manifest"
+      "plugins-manifest",
+      "themes"
     ]
   },
   {
