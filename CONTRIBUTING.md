@@ -81,4 +81,4 @@ The file name becomes the address: `pages/backups.md` is `/docs/backups`.
 
 ## Questions
 
-Open an issue, or ask in our [Discord](https://discord.gg/T5n38kwYDq).
+Open an issue, or ask in our [Discord](https://discord.gg/gamepanel).
