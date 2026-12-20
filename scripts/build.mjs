@@ -1,9 +1,10 @@
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const problems = []
+const used = new Set()
 
 function meta(src, file) {
   const m = src.match(/^---\n([\s\S]*?)\n---\n/)
@@ -21,9 +22,21 @@ function meta(src, file) {
   return [data, src.slice(m[0].length)]
 }
 
+function inline(text, where) {
+  const bare = text.replace(/`[^`]*`/g, '')
+  if ((text.match(/`/g) ?? []).length % 2) problems.push(`${where}: a \` is never closed`)
+  if ((bare.match(/\*\*/g) ?? []).length % 2) problems.push(`${where}: a ** is never closed`)
+  for (const [, href] of bare.matchAll(/\]\(([^)]*)\)/g)) {
+    if (!/^(https:\/\/|\/docs(\/|$)|#)/.test(href)) problems.push(`${where}: links start with https://, /docs or #, not ${href}`)
+  }
+  return text
+}
+
 function parse(slug) {
   const file = `pages/${slug}.md`
-  const [data, body] = meta(readFileSync(join(root, file), 'utf8'), file)
+  const src = readFileSync(join(root, file), 'utf8')
+  const [data, body] = meta(src, file)
+  const off = src.slice(0, src.length - body.length).split('\n').length - 1
   if (!data.title) problems.push(`${file}: needs a title`)
   if (!data.lede) problems.push(`${file}: needs a lede`)
   const sections = []
@@ -40,7 +53,7 @@ function parse(slug) {
     }
     if (!line.trim()) continue
     if (!s) {
-      problems.push(`${file}:${i + 1}: text before the first ## heading`)
+      problems.push(`${file}:${i + 1 + off}: text before the first ## heading`)
       continue
     }
     if (line.startsWith('```')) {
@@ -51,17 +64,37 @@ function parse(slug) {
       s.body.push(label ? { code: code.join('\n'), label } : { code: code.join('\n') })
       continue
     }
+    const img = line.match(/^!\[([^\]]*)\]\(\.\.\/images\/([a-z0-9-]+\.(?:webp|png|jpg|svg))(?: "([^"]*)")?\)$/)
+    if (line.startsWith('![')) {
+      if (!img) {
+        problems.push(`${file}:${i + 1 + off}: images look like ![What it shows](../images/name.webp "Optional caption")`)
+        continue
+      }
+      const [, alt, name, caption] = img
+      if (!alt) problems.push(`${file}:${i + 1 + off}: describe the image between the [ ]`)
+      if (!existsSync(join(root, 'images', name))) problems.push(`${file}:${i + 1 + off}: images/${name} does not exist`)
+      const dark = name.replace(/\.(\w+)$/, '.dark.$1')
+      used.add(name)
+      const block = { img: name, alt }
+      if (existsSync(join(root, 'images', dark))) {
+        block.dark = dark
+        used.add(dark)
+      }
+      if (caption) block.caption = caption
+      s.body.push(block)
+      continue
+    }
     const kind = /^- /.test(line) ? 'list' : /^\d+\. /.test(line) ? 'steps' : null
     if (kind) {
       const items = []
-      while (i < lines.length && (kind === 'list' ? /^- /.test(lines[i]) : /^\d+\. /.test(lines[i]))) items.push(lines[i++].replace(/^(- |\d+\. )/, ''))
+      while (i < lines.length && (kind === 'list' ? /^- /.test(lines[i]) : /^\d+\. /.test(lines[i]))) items.push(inline(lines[i].replace(/^(- |\d+\. )/, ''), `${file}:${++i + off}`))
       i--
       s.body.push({ [kind]: items })
       continue
     }
     const p = [line]
-    while (i + 1 < lines.length && lines[i + 1].trim() && !/^(#|```|- |\d+\. )/.test(lines[i + 1])) p.push(lines[++i])
-    s.body.push({ p: p.join(' ') })
+    while (i + 1 < lines.length && lines[i + 1].trim() && !/^(#|```|- |\d+\. |!\[)/.test(lines[i + 1])) p.push(lines[++i])
+    s.body.push({ p: inline(p.join(' '), `${file}:${i + 1 + off}`) })
   }
   return { slug: slug === 'index' ? '' : slug, title: data.title, lede: data.lede, sections }
 }
@@ -76,10 +109,20 @@ const groups = nav.map((g) => ({
   pages: g.pages.filter((slug) => existsSync(join(root, 'pages', `${slug}.md`)) || !problems.push(`nav.json: pages/${slug}.md does not exist`)).map(parse),
 }))
 
+for (const f of readdirSync(join(root, 'images'))) {
+  if (!f.includes('.dark.') && !used.has(f)) problems.push(`images/${f}: not used on any page`)
+  if (f.includes('.dark.') && !existsSync(join(root, 'images', f.replace('.dark.', '.')))) problems.push(`images/${f}: has no light version`)
+}
+
 if (problems.length) {
   console.error(problems.join('\n'))
   process.exit(1)
 }
 const out = process.argv[2]
 if (out) writeFileSync(out, JSON.stringify(groups) + '\n')
+const media = process.argv[3]
+if (media) {
+  mkdirSync(media, { recursive: true })
+  for (const name of used) copyFileSync(join(root, 'images', name), join(media, name))
+}
 console.log(`${groups.reduce((n, g) => n + g.pages.length, 0)} pages ok`)
