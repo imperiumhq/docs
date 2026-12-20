@@ -158,10 +158,14 @@ These environment variables are read by the panel's API:
 - `PLUGIN_SANDBOX`: `auto` (the default) uses bubblewrap when it works, and otherwise only runs trusted plugins' backends. `bwrap` requires bubblewrap for every plugin. `off` runs backends as plain processes, for development only.
 - `PLUGINS_VERIFIED_ONLY`: `1` or `true` forces **Only allow verified plugins** on.
 - `PLUGIN_REVOCATION_URL`: where the signed revocation list comes from. Defaults to the Imperium registry. `off` turns the daily check off.
-- `PLUGIN_REGISTRY_URL`: where registry installs download from. Defaults to `https://github.com/imperiumhq/registry/releases/download`.
+- `PLUGIN_REGISTRY_URL`: where registry installs download from. Defaults to the releases of the Imperium registry, shown below.
 - `PLUGIN_RESTART_MS`: the first wait before restarting a crashed backend, in milliseconds. Defaults to `1000` and doubles each time, up to a minute.
 - `PLUGIN_MAX_CRASHES`: crashes in 10 minutes before a plugin is turned off. Defaults to `5`.
 - `DATA_DIR`: where installed packages are kept. Defaults to `data` in the folder the API runs from.
 - `IMPERIUM_VERSION`: the panel version that a package's `engine` range is checked against.
+
+```txt title="Default PLUGIN_REGISTRY_URL"
+https://github.com/imperiumhq/registry/releases/download
+```
 
 If bubblewrap is missing, sandboxed backends do not run and the panel tells you why. Install it with your package manager, for example `sudo apt install bubblewrap`.
