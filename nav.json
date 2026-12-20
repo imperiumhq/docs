@@ -1,0 +1,34 @@
+[
+  {
+    "title": "Getting started",
+    "pages": [
+      "index",
+      "requirements",
+      "install",
+      "nodes"
+    ]
+  },
+  {
+    "title": "Servers",
+    "pages": [
+      "servers",
+      "console",
+      "backups",
+      "people"
+    ]
+  },
+  {
+    "title": "Games",
+    "pages": [
+      "minecraft",
+      "rust",
+      "fivem"
+    ]
+  },
+  {
+    "title": "Moving over",
+    "pages": [
+      "pterodactyl"
+    ]
+  }
+]

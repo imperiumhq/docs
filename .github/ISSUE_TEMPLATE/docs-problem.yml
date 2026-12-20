@@ -1,0 +1,17 @@
+name: Something is wrong or missing
+description: A page is wrong, out of date, unclear or missing
+labels: [docs]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The link to the page, or the page you wish existed
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What's wrong
+    validations:
+      required: true
