@@ -43,6 +43,28 @@ curl -fsSL rcon.sh | sh
 
 There is no `#` heading in the page body: the title comes from the top block.
 
+### Text formatting
+
+Inside paragraphs, lists and steps:
+
+- `` `server.cfg` `` for file names, commands and keys.
+- `**Settings**` for things you click in the panel.
+- `[uMod](https://umod.org)` for links. Links to other docs pages start with `/docs`, like `[Backups](/docs/backups)`.
+
+### Images
+
+Put the image in `images/` and add it on its own line. The text in brackets describes the image for people using screen readers, and the quoted caption below it is optional:
+
+```md
+![The Backups page with a size chart and recent backups](../images/backups.webp "Scheduled backups go offsite.")
+```
+
+- Use WebP, about 1600 pixels wide. Screenshots of the panel are taken at 1440×900 with the sidebar cropped off.
+- Add a dark mode version next to it with `.dark` in the name, like `backups.dark.webp`. The site picks it in dark mode.
+- File names are lowercase with dashes.
+
+The build check fails if an image is missing, has no description, or is not used on any page.
+
 ## Adding a page
 
 1. Add `pages/your-page.md`.
@@ -59,4 +81,4 @@ The file name becomes the address: `pages/backups.md` is `/docs/backups`.
 
 ## Questions
 
-Open an issue, or ask in our Discord.
+Open an issue, or ask in our [Discord](https://discord.gg/T5n38kwYDq).
