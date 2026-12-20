@@ -34,7 +34,10 @@
       "plugins-ui",
       "plugins-server",
       "plugins-manifest",
-      "themes"
+      "themes",
+      "plugins-packaging",
+      "plugins-verified",
+      "plugins-security"
     ]
   },
   {

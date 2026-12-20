@@ -1,0 +1,88 @@
+---
+title: Security model
+lede: "What a plugin can and cannot do, so you can build around it and admins can trust it."
+---
+
+## The short version {#summary}
+
+Installing a plugin should be a decision an admin can understand. They see what it asks for, and the panel holds it to that.
+
+- **Plugins run as the person using them.** A plugin never sees more than the signed-in user can, and only what its permissions allow.
+- **Sandboxed by default.** Browser code runs in a locked-down frame, and backend code runs in an OS sandbox with no network of its own.
+- **Checked on the server.** Permissions are enforced by the API on every call, never only in the browser.
+- **Signed and revocable.** Verified packages are signed by the registry, checked on every start, and can be revoked.
+
+## Sandboxed and trusted {#trusted}
+
+Every plugin starts sandboxed. An admin can mark one plugin trusted after a warning. Themes are neither, because they contain no code.
+
+When **sandboxed**, which is the default:
+
+- Browser code runs in a sandboxed iframe on an opaque origin with a strict CSP. It talks to the panel only through `imperium.*` over `postMessage`. It cannot read cookies, the panel's page or other plugins.
+- Backend code runs in its own process in an OS sandbox. It has no network except `ctx.fetch` to the domains in `network`.
+
+When **trusted**:
+
+- Browser code loads into the panel itself and can register real Vue components.
+- Backend code runs in its own process in the same sandbox, but with the host's network, so it can make direct connections. `ctx.fetch` still needs the `network` permission and still refuses private addresses, but is not limited to the domains in `network`.
+
+In both cases permissions are enforced on every call. Trust is about how the code runs, not what it may do. A trusted plugin still only gets the permissions the admin approved, and still acts as the signed-in user.
+
+## The backend process {#process}
+
+Your backend runs in its own Bun process, never inside the panel. On Linux the panel starts it with bubblewrap:
+
+- **Files**: it sees the system's `/usr`, its own package (read only) and a private, empty `/tmp`. It cannot see the panel's files, its config, `.env` files, other plugins or user data.
+- **Environment**: the environment is cleared. It only gets `IMPERIUM_PLUGIN_ID`, `IMPERIUM_PLUGIN_VERSION`, `IMPERIUM_PLUGIN_TRUSTED` and a few basics: `HOME`, `PATH`, `TMPDIR`, `TZ` and `NODE_ENV`. No database address, no app key, no mail or API keys.
+- **Network**: sandboxed plugins have no network at all. `fetch`, `WebSocket` and Bun's socket APIs are switched off, and the process has its own network namespace. `ctx.fetch` asks the panel to make the request, and the panel only allows the domains in your manifest, never private or local addresses.
+- **Processes**: it runs in its own PID namespace and session, and dies with the panel.
+- **Talking to the panel**: only over a message channel on stdin and stdout. Every message is checked against the plugin's granted permissions before anything happens.
+
+If bubblewrap is missing, the panel refuses to run sandboxed backends and tells the admin why. Trusted plugins can still run as a plain process. Developers can set `PLUGIN_SANDBOX=off` on their own machine. The other host settings are on [Plugins and themes](/docs/plugins#host-settings).
+
+## The database {#database}
+
+A plugin with `storage` gets:
+
+- A schema `plugin_<id>` that it owns, with dots in the id turned into `_` and hyphens into `__`. So `acme.player-notes` gets `plugin_acme_player__notes`.
+- Its own Postgres role. It is not a superuser, cannot create roles or databases, does not inherit other roles and cannot bypass row security. It has at most 4 connections, a 10 second statement timeout, and its search path is its own schema.
+- A fresh random password each time the plugin starts. The password stays with the panel and the plugin process never sees it. Queries go from your code to the panel, and the panel runs them on a connection logged in as your role.
+
+That role has no rights on the panel's tables or on other plugins' schemas, and cannot create objects anywhere else. Migrations run as the same role, so a migration cannot reach outside the schema either. Uninstalling drops the schema and the role.
+
+## Calls run as the person {#as-user}
+
+Browser calls, and backend calls made while handling a route, run as the signed-in user, through the same routes the panel uses. So:
+
+- A plugin with `console.write` cannot send a command to a server the person cannot use.
+- A plugin with `users.read` gets "forbidden" when a non-admin is using it.
+- API key scopes still apply when the person is signed in with an API key.
+
+Jobs, events and `start` have no user. They run as the plugin, with only its granted permissions, using the access of the admin who turned it on. Only plugins granted `jobs` or `events` can make calls outside a route.
+
+## Routes and files {#routes}
+
+- Plugin routes only answer signed-in users. Cookies and `authorization` headers never reach the plugin, and `set-cookie` from the plugin is dropped.
+- Every plugin route response is served with `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'; sandbox` and `X-Content-Type-Options: nosniff`, so a plugin cannot serve script that runs on the panel's address.
+- Package files are served from `/api/plugins/<id>/asset/...` with a SHA-384 integrity hash, long caching on versioned addresses, `nosniff` and a strict CSP.
+- Only the files of plugins that are on are served. Full admins can also load the files of a plugin that is off, without caching, so they can review it.
+- The backend module is never served.
+
+## Secrets {#secrets}
+
+Secret settings are sealed with the panel's key, like the panel's own secrets. Only the plugin's backend can read them, through `ctx.settings`. The browser and the client SDK never see secret settings at all. The admin screens and the audit log only see whether one is set.
+
+## What admins see {#admins}
+
+- **On install**, before anything runs: the name, id, version, author and description, every permission and network domain, whether it is verified and who signed it when, and the package's SHA-256. It stays off until an admin turns it on, which grants exactly those permissions.
+- **On update**: if the new version asks for permissions the old one did not have, it is turned off and the admin sees the new ones before turning it back on. Updates that add nothing keep running.
+- **While it runs**: whether it is sandboxed or a plain process, its state and its latest log lines.
+- **If it keeps crashing**: after 5 crashes in 10 minutes it is turned off and every admin gets a notification.
+- **Every time it starts**: the panel checks the files on disk against the hashes from install and checks the signature again. If anything changed, it is turned off and admins are told why.
+- **If Imperium revokes it**: the panel turns it off within a day, and admins get a notice with the reason. See [Getting verified](/docs/plugins-verified#revocations).
+
+Every admin action on plugins is in the audit log, as described on [Plugins and themes](/docs/plugins#audit).
+
+## Reporting a problem {#report}
+
+If you find a way around any of this, report it privately. See the [security policy](https://github.com/imperiumhq/.github/blob/main/SECURITY.md).
