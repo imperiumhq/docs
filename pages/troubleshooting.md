@@ -52,7 +52,7 @@ It should print `{"ok":true,...}`. If it does not, check DNS and the panel's fir
 The panel needs an address to reach the node. Behind NAT or with more than one network, tell the installer which one to use:
 
 ```sh title="On the node"
-curl -fsSL rcon.sh | sudo sh -s -- --token=TOKEN --panel=https://panel.example.com --node-address 198.51.100.7
+curl -fsSL https://rcon.sh | sudo sh -s -- --token=TOKEN --panel=https://panel.example.com --node-address 198.51.100.7
 ```
 
 ## Unsupported system {#os}

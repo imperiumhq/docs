@@ -8,7 +8,7 @@ lede: Run the installer again to upgrade or repair. It keeps your data.
 Run the same command again:
 
 ```sh title="Terminal"
-curl -fsSL rcon.sh | sh
+curl -fsSL https://rcon.sh | sh
 ```
 
 The installer finds the earlier install, reuses its answers, and asks once whether to upgrade or repair with the same settings. It pulls the new images, migrates the database, swaps the daemon binary if its checksum changed, and restarts what changed. Your database, files, admin account and node pairing are kept. Nothing is asked again unless you say no to reusing the settings.
@@ -16,7 +16,7 @@ The installer finds the earlier install, reuses its answers, and asks once wheth
 To move to a given version:
 
 ```sh title="Terminal"
-curl -fsSL rcon.sh | sh -s -- --version 0.5.0-beta.2
+curl -fsSL https://rcon.sh | sh -s -- --version 0.5.0-beta.2
 ```
 
 ## From beta.1 to beta.2 {#beta-2}
@@ -47,7 +47,7 @@ The API migrates the database when it starts.
 ## Removing {#uninstall}
 
 ```sh title="Terminal"
-curl -fsSL rcon.sh | sh -s -- --uninstall
+curl -fsSL https://rcon.sh | sh -s -- --uninstall
 ```
 
 This stops and removes the panel containers and the daemon. It keeps the database, `/opt/imperium/.env`, the game server files in `/var/lib/imperium` and the node's settings, so installing again brings everything back.
@@ -55,7 +55,7 @@ This stops and removes the panel containers and the daemon. It keeps the databas
 To delete everything, including the database and every game server's files:
 
 ```sh title="Terminal"
-curl -fsSL rcon.sh | sh -s -- --uninstall --purge
+curl -fsSL https://rcon.sh | sh -s -- --uninstall --purge
 ```
 
 Docker and firewall rules are left in place either way.

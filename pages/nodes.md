@@ -10,7 +10,7 @@ lede: Run game servers on more machines than the one the panel lives on.
 3. Copy the command the panel shows you and run it on the new machine.
 
 ```sh title="On the new machine"
-curl -fsSL rcon.sh | sudo sh -s -- --token=TOKEN --panel=https://panel.example.com
+curl -fsSL https://rcon.sh | sudo sh -s -- --token=TOKEN --panel=https://panel.example.com
 ```
 
 The command installs Docker if the machine has none, installs the daemon and pairs it with your panel, without asking anything. The token works once and lasts an hour. The node shows up as online within a minute, and you can create servers on it.
@@ -79,5 +79,5 @@ Imperium makes databases on a MySQL or MariaDB server that you run. Add it under
 Run the installer again on the node. It keeps the pairing and swaps in the new daemon:
 
 ```sh title="On the node"
-curl -fsSL rcon.sh | sudo sh
+curl -fsSL https://rcon.sh | sudo sh
 ```

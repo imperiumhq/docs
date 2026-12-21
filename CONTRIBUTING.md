@@ -37,7 +37,7 @@ Inside a section you can use:
 
 ````md
 ```sh title="Terminal"
-curl -fsSL rcon.sh | sh
+curl -fsSL https://rcon.sh | sh
 ```
 ````
 

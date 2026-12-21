@@ -14,13 +14,13 @@ You need a fresh 64-bit Linux server with root or sudo. See [Requirements](/docs
 Run this on the server:
 
 ```sh title="Terminal"
-curl -fsSL rcon.sh | sh
+curl -fsSL https://rcon.sh | sh
 ```
 
 No curl? Use wget instead:
 
 ```sh title="Terminal"
-wget -qO- rcon.sh | sh
+wget -qO- https://rcon.sh | sh
 ```
 
 The installer asks for sudo when it needs it, then asks a few short questions:
@@ -40,7 +40,7 @@ Every question is also a flag, so you can install from a script. This installs e
 
 ```sh title="Terminal"
 export IMPERIUM_ADMIN_PASSWORD='a long password'
-curl -fsSL rcon.sh | sh -s -- --domain panel.example.com --tls letsencrypt \
+curl -fsSL https://rcon.sh | sh -s -- --domain panel.example.com --tls letsencrypt \
   --le-email you@example.com --admin-email you@example.com --yes
 ```
 
@@ -51,7 +51,7 @@ Passing the password in `IMPERIUM_ADMIN_PASSWORD` keeps it out of your shell his
 To run game servers on another machine, open **Admin**, then **Nodes**, and choose **Add node** in the panel. It shows a command with a one-time token that lasts an hour. Run it on the new machine:
 
 ```sh title="On the new machine"
-curl -fsSL rcon.sh | sudo sh -s -- --token=TOKEN --panel=https://panel.example.com
+curl -fsSL https://rcon.sh | sudo sh -s -- --token=TOKEN --panel=https://panel.example.com
 ```
 
 That command installs only the daemon, with no questions. See [Add a node](/docs/nodes).
@@ -71,7 +71,7 @@ It opens the ports it needs in ufw or firewalld when either is on. Pass `--no-fi
 The installer is a plain POSIX shell script that runs under sh, dash and busybox. Read it before you run it:
 
 ```sh title="Terminal"
-curl -fsSL rcon.sh/install.sh -o install.sh
+curl -fsSL https://rcon.sh/install.sh -o install.sh
 less install.sh
 sh install.sh
 ```

@@ -8,7 +8,7 @@ lede: Every question the installer asks is also a flag, for scripted installs.
 Put flags after `sh -s --`:
 
 ```sh title="Terminal"
-curl -fsSL rcon.sh | sh -s -- --components panel,api --ip 203.0.113.10 --admin-email you@example.com --yes
+curl -fsSL https://rcon.sh | sh -s -- --components panel,api --ip 203.0.113.10 --admin-email you@example.com --yes
 ```
 
 Flags work as `--flag value` or `--flag=value`. With `--yes`, or when no terminal is attached, the installer asks nothing and uses the flags and defaults. It still stops with a clear message when something it needs is missing.
