@@ -391,7 +391,11 @@ const { backup, finished } = await c.panel.servers.backups.wait('rust0001', b.id
 const all = await c.panel.servers.backups.list('rust0001')
 ```
 
-These need `servers.backups` and use the panel's own backups, so they show on the Backups page and count towards the server's limit. `create` answers within a few seconds, often while the backup is still being made. A backup is `{ id, name, bytes, ok, locked, error, createdAt, completedAt }`: `ok` is `null` while it runs, then `true` or `false`. `offsite` is `true` once a copy is confirmed in the panel's backup storage; until then `ok` only means the node has it. `wait` returns `{ backup, finished }` and waits 10 minutes unless you pass another time, up to an hour. The `backup.finished` event fires too. A full server answers 409. Plugins cannot restore, delete or download backups.
+These need `servers.backups` and use the panel's own backups, so they show on the Backups page and count towards the server's limit. `create` answers within a few seconds, often while the backup is still being made. A backup is `{ id, name, bytes, ok, locked, error, createdAt, completedAt }`: `ok` is `null` while it runs, then `true` or `false`. `offsite` is `true` once a copy is confirmed in the panel's backup storage; until then `ok` only means the node has it. `wait` returns `{ backup, finished }` and waits 10 minutes unless you pass another time, up to an hour. The `backup.finished` event fires too. A full server answers 409, and so does one that is busy with a [long job](#busy). Plugins cannot restore, delete or download backups.
+
+## Busy servers {#busy}
+
+Only one long job runs on a server at a time: a reinstall, a game switch, a version change, a modpack install, a restore or a move to another node. While one runs, `servers.reinstall`, `servers.backups.create`, `servers.setSoftware`, `files.tasks.start`, every call that changes files, and `servers.power` with `start` or `restart` answer 409 with a message that says what is running. While the install script runs you can still write files and call `servers.setSoftware`, but not start file tasks. Catch the 409 and try again later, or wait with `servers.waitFor(server, 'installed')`.
 
 ## Startup and reinstall {#startup}
 

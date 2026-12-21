@@ -7,7 +7,7 @@ lede: Send backups to Backblaze B2, Cloudflare R2, Amazon S3 or your own MinIO, 
 
 Without backup storage, every backup stays on the node that runs the server. If that machine is lost, its backups go with it.
 
-With storage set up, the node packs the backup and sends it to your bucket. The panel then checks the size and checksum of what arrived. Only after that does the backup show as stored there, and the node deletes its own copy to free the disk.
+With storage set up, the node packs the backup and sends it to your bucket. The storage checks each part against its checksum as it arrives, and the panel then checks that every part is there and that the finished file has the right size. Only after that does the backup show as stored there, and the node deletes its own copy to free the disk.
 
 If sending fails, the copy on the node stays and the Backups page says why. The panel tries again for a few hours and sends only the parts that are missing. After that, **Try again** on the backup starts it by hand.
 
@@ -18,7 +18,7 @@ Your access key stays in the panel, encrypted. Nodes never see it: they get link
 1. Make a bucket and a key with your provider, as described below. Keep the bucket private.
 2. In the panel, open **Admin**, then **Backup storage**, and choose **Add storage**.
 3. Pick **Backblaze B2** or **S3 compatible**, then fill in the endpoint, bucket and key.
-4. Press **Seal** next to the secret key, then **Save and test**. A node writes a small file, reads it back and deletes it.
+4. Press **Seal** next to the secret key, then **Save and test**. The panel and a node each write a small file, read it back and delete it.
 5. Tick **Use this one by default**, then **Save**.
 
 New backups go there from now on, scheduled ones too. A node can use a different storage: open that storage and tick the node under **Nodes**.
@@ -73,15 +73,17 @@ In the panel, pick **S3 compatible**, enter the region and leave the endpoint em
 
 ## MinIO and others {#other}
 
-Pick **S3 compatible** and enter the full address, such as `http://10.0.0.5:9000`. The panel and every node have to reach it. Leave **Put the bucket name in the path** on unless your provider says otherwise.
+Pick **S3 compatible** and enter the full address, such as `http://10.0.0.5:9000`. The panel and every node have to reach it. If the address is on a private network, tick **On a private network**, or the panel refuses to connect to it. Leave **Put the bucket name in the path** on unless your provider says otherwise.
 
 An address that starts with `https` needs a certificate from a public authority. The panel and the nodes do not trust self-signed ones.
 
 ## What gets removed {#retention}
 
-The daily, weekly and monthly numbers apply to backups made by a schedule. Backups you make by hand stay until you delete them, and locked backups are never removed. The newest backup and the newest one in storage are always kept.
+The daily, weekly and monthly numbers apply to backups made by a schedule. Backups you make by hand stay until you delete them, and locked backups are never removed. The newest backup and the newest one in storage are always kept. The number of backups a server may keep counts for all its storages together.
 
-Deleting a backup or a whole server deletes its files from the bucket too. Storage that still holds backups can't be removed or pointed at another bucket. Add a second storage instead.
+When uploads keep failing, each server keeps its newest three unsent scheduled backups on the node and older unsent ones are removed, so the disk does not fill up. Admins get a notification, and the storage page says since when it fails and why.
+
+Deleting a backup or a whole server deletes its files from the bucket too. Storage that still holds backups can't be removed or pointed at another bucket. Add a second storage instead. After you delete a server, it can take a few minutes until its files are gone from the bucket and the storage can be removed.
 
 ## When the test fails {#errors}
 
@@ -90,6 +92,7 @@ Deleting a backup or a whole server deletes its files from the bucket too. Stora
 - **There is no bucket with that name.** Check the bucket name and the endpoint.
 - **The region is wrong.** The message names the right one when the provider tells the panel.
 - **The key is not allowed to do this.** Compare its permissions with the list above.
+- **It is on a private network.** Tick **On a private network** if this is your own storage.
 - **The clock is wrong.** Run `timedatectl set-ntp true` on the machine that the message names.
 - **No answer.** A firewall blocks outgoing traffic. Allow it from the panel and from the node.
 
