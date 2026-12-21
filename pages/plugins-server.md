@@ -109,6 +109,8 @@ definePlugin({
   migrations?: string[],
   jobs?: { id: string; every: string; run: (ctx) => unknown }[],
   events?: { [event: string]: (payload, ctx) => unknown },
+  schedule?: (run, ctx) => unknown,
+  players?: { list, actions?, action? },
   start?: (ctx) => unknown,
 })
 ```
@@ -127,6 +129,7 @@ Route handlers get `c`. Jobs, events and `start` get `ctx`. Both have:
 - `kv`: your own key-value store. Needs `storage`.
 - `settings`: your settings, secrets included.
 - `panel`: panel calls, checked against your permissions.
+- `schedules`: per-server schedules your plugin keeps. Needs `jobs`.
 - `fetch`: outbound HTTP through the panel. Needs `network`.
 - `log`: `debug`, `info`, `warn` and `error`.
 
@@ -253,6 +256,35 @@ jobs: [{ id: 'wipe', cron: '0 18 * * 4', timezone: 'Europe/Berlin', run: async (
 
 Give each job either `every` or `cron`, not both. A plugin with an invalid schedule does not start. An `every` job first runs one interval after the plugin first starts. The panel checks for due jobs about once a minute, so timing is to the minute. A run may take up to 5 minutes. The last error is kept and shown to admins.
 
+## Schedules {#schedules}
+
+Needs `jobs`. Jobs run on one timetable for the whole plugin. Schedules belong to one server and are made while the plugin runs, for things like a weekly wipe an owner picks.
+
+```ts
+await c.schedules.set('rust0001', 'wipe', { cron: '0 18 * * 4', timezone: 'Europe/London', permission: 'files.write', payload: { type: 'map' } })
+const one = await ctx.schedules.get('rust0001', 'wipe')
+const all = await ctx.schedules.list()
+await c.schedules.delete('rust0001', 'wipe')
+```
+
+```ts
+definePlugin({
+  schedule: async (run, ctx) => {
+    if (run.key === 'wipe') await wipe(ctx, run.server, run.payload)
+  },
+})
+```
+
+- A key is 1 to 40 lowercase letters, digits, `.`, `-` or `_`. Setting the same key again changes that schedule.
+- `cron` and `timezone` work as they do for jobs.
+- A plugin keeps at most 20 schedules on one server, and only on servers in its scope.
+- `payload` is any JSON up to 16 KB. It comes back in `run.payload`.
+- `run` is `{ server, key, payload, createdBy, at }`. The handler runs as the plugin, like a job, for up to 5 minutes.
+
+When a person makes a schedule from a route, the panel remembers who. Each time it is due, the panel checks that this person still has an account, is not suspended, can still reach the server, and still has `permission` there if you gave one. If not, the run is skipped, `lastStatus` becomes `skipped`, `lastError` says why, and the server's activity log records it. Schedules made in jobs, events or `start` have no person to check.
+
+Pass the permission that matches what the schedule does, so a co-owner who loses access cannot keep a wipe running.
+
 ## Events {#events}
 
 Needs `events`, plus the read permission for that event:
@@ -285,6 +317,8 @@ await c.panel.players.action('smp00001', 'Notch', { action: 'kick', reason: 'AFK
 const users = await c.panel.users.list({ q: 'sam', limit: 20 })
 const nodes = await c.panel.nodes.list()
 const lists = await c.panel.call('players.lists', { server: 'smp00001' })
+const status = await c.panel.game.query('rust0001')
+const { output } = await c.panel.game.rcon('rust0001', { command: 'status' })
 ```
 
 Each call needs a permission:
@@ -303,6 +337,8 @@ Each call needs a permission:
 - `players.action`: `players.manage`.
 - `users.list`: `users.read`.
 - `nodes.list`: `nodes.read`.
+- `game.query`: `servers.read`.
+- `game.rcon`: `game.rcon`.
 
 `console.socket` (a live console connection) and `players.lists` (ops and whitelist) are only available here, through `c.panel.call`, not in the browser.
 
@@ -328,6 +364,8 @@ const got = await c.panel.files.pull('rust0001', 'https://umod.org/plugins/Kits.
 - `writeBytes` takes a `Uint8Array` up to 16 MB.
 - `pull` downloads a file on the node. The URL must be `https` with no user name or password, and its host must be in your manifest's `network` list. The panel checks this before the node sees the URL.
 - Pass `sha256` or `sha512` as hex to `pull` so the node checks the file. `verified` in the result says whether it did.
+- `pull` follows up to 5 redirects on the panel first. Every hop must be `https`, public and in your `network` list. Once `github.com` or `api.github.com` is allowed, GitHub's download hosts (`objects.githubusercontent.com`, `release-assets.githubusercontent.com` and `codeload.github.com`) are allowed right after them.
+- The node gets the final address and your digest. The result is `{ path, bytes, verified, url, redirects }`, where `url` is the address the node downloaded.
 
 ## Startup and reinstall {#startup}
 
@@ -339,16 +377,37 @@ await c.panel.servers.reinstall('rust0001')
 const r = await c.panel.servers.waitFor('rust0001', 'running', 120_000)
 ```
 
+`startup.get` also returns `install: { image, entrypoint, script, readOnly }`, the template's install script. Plugins can read it but not change it.
+
 `variables.set` only changes variables the owner may edit. Variables that are hidden or locked for owners also need `servers.startup.admin`, and even then only work in jobs, events and `start`, or in a route used by an admin.
 
 `waitFor` waits for `running`, `offline`, `starting`, `stopping` or `installed`, for up to 5 minutes, and returns `{ state, reached }`. It stops early if an install fails.
+
+## Game query and RCON {#game}
+
+```ts
+const q = await ctx.panel.game.query('rust0001', { protocol: 'source', port: 28016 })
+const r = await ctx.panel.game.rcon('rust0001', { command: 'say Wipe in 10 minutes' })
+```
+
+`game.query` asks the node to query the game, like the panel's own status card. `protocol` is `minecraft`, `bedrock`, `source`, `cfx` or `tcp`, and `port` must be one of the server's own ports.
+
+`game.rcon` needs the `game.rcon` permission and an [RCON profile](/docs/plugins-manifest#rcon) in the manifest. The panel reads the port and password from the server's startup variables, signs in, runs one command and returns `{ output, truncated, protocol }`. Your plugin never sees the password.
+
+- Protocols: `source`, `webrcon` (Rust), `telnet` (7 Days to Die, Unturned) and `battleye` (DayZ, Arma).
+- The panel only connects to the server's own ports, and the caller also needs the `console.send` server permission.
+- 5 seconds to connect, 10 seconds in all, 1000 characters per command, 64 KB of output.
+- At most 120 commands a minute per server, and 8 at once per plugin.
+- Every command is written to the server's activity log.
+
+Games that keep the RCON password in a config file instead of a startup variable are not supported yet.
 
 ## Who a call runs as {#runs-as}
 
 - **In a route**, as the signed-in user. A plugin can never do more than that person. Someone who cannot see a server gets "not found", and a non-admin calling `users.list` gets "forbidden".
 - **In jobs, events and start**, as the plugin itself. This identity has exactly the plugin's granted permissions and only reaches the servers in its scope. It does not borrow any admin's access, so it keeps working when the admin who turned the plugin on leaves, and it can never do more than its grants.
 
-The activity log shows the plugin's id as the actor for background calls. A live console connection is only available in routes.
+The activity log shows the plugin's id as the actor for background calls. `console.send` works in the background too, with `console.write`, only on servers in scope. A live console connection is only available in routes.
 
 Plugins without `jobs` or `events` cannot make calls outside a route at all.
 
@@ -366,10 +425,38 @@ const data = await res.json()
 - Only `http` and `https`, only listed domains, and never private or local addresses. A trusted plugin may reach any public domain, but still needs `network`.
 - Methods are `GET`, `HEAD`, `POST`, `PUT`, `PATCH` and `DELETE`.
 - The body can be up to 1 MB, as a string or `Uint8Array`. The response can be up to 5 MB. The whole request has 15 seconds.
-- Redirects are not followed. You get the 3xx response and decide.
+- `GET` and `HEAD` follow up to 5 redirects. Every hop passes the same checks as the first address, GitHub's download hosts are allowed after an allowed GitHub origin as for `files.pull`, a redirect may not go from `https` to `http`, and `authorization` is dropped once the host changes. `res.url` is the final address.
+- Pass `redirect: 'manual'` to get the 3xx response instead. Other methods never follow redirects.
 - `cookie` and `host` headers you set are dropped, and so is `set-cookie` on the way back.
 
 The global `fetch`, `WebSocket` and Bun's socket APIs are switched off for sandboxed plugins. Use `ctx.fetch`.
+
+## Player providers {#players}
+
+Needs `players.read`, and `players.manage` for actions. A plugin can answer the core **Players** page and the `players.*` calls for servers in its scope, for games the panel cannot query well on its own.
+
+```ts
+definePlugin({
+  players: {
+    list: async (server, ctx) => {
+      const { output } = await ctx.panel.game.rcon(server, { command: 'playerlist' })
+      return parse(output).map((p) => ({ name: p.name, id: p.steamId, ping: p.ping, identifiers: { steam: p.steamId } }))
+    },
+    actions: ['kick', 'ban', 'message'],
+    action: async (server, input, ctx) => {
+      await ctx.panel.game.rcon(server, { command: `kick ${input.player.identifiers.steam}` })
+      return { command: 'kick' }
+    },
+  },
+})
+```
+
+- `list` returns up to 1000 players as `{ name, id?, ping?, time?, x?, y?, z?, world?, identifiers? }`. `x` and `z` put them on the live map.
+- `action` gets `{ action, player, reason?, text?, duration? }`, where `player` is `{ name, gameId, identifiers }`. Return `{ command }` to record what ran.
+- Only the actions you list in `actions` come to you. The rest use the panel's built-in commands.
+- The panel still writes actions, bans and warnings to its own history, so bans and notes work as usual.
+- Calls run as the person using the page and have 10 seconds. If `list` fails, the panel falls back to its own query.
+- Your own `players.*` calls inside the provider skip it, so they reach the panel's built-in data.
 
 ## Logging {#logging}
 
@@ -387,6 +474,8 @@ ctx.log.error(err)
 - Route answer: 30 seconds.
 - Event handler: 30 seconds.
 - Job run: 5 minutes.
+- Schedule run: 5 minutes.
+- Player provider call: 10 seconds.
 - Calls waiting at once: 256.
 - One message to or from the panel: 8 MB.
 
