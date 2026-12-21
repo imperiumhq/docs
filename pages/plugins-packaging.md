@@ -18,7 +18,7 @@ Build your client and server bundles before packing. The tool zips what is in th
 
 ## The command line tool {#cli}
 
-`imperium-plugin` comes in `@imperium/plugin-cli`. Projects made with `create-imperium-plugin` already have it, so `bun run validate` and `bun run pack` work straight away, and `bunx imperium-plugin` runs any other command. The source is in [imperiumhq/plugins](https://github.com/imperiumhq/plugins/tree/main/cli).
+`imperium-plugin` comes in `@imperiumpanel/plugin-cli`. Projects made with `create-imperium-plugin` already have it, so `bun run validate` and `bun run pack` work straight away, and `bunx imperium-plugin` runs any other command. The source is in [imperiumhq/plugins](https://github.com/imperiumhq/plugins/tree/main/cli).
 
 - `validate <folder or file.imp>`: check the manifest and every file.
 - `pack <folder> [-o out.imp] [--reproducible]`: zip the folder into an `.imp` and print its SHA-256. Add `--key key.pem --key-id id` to sign it too.

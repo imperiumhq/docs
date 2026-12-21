@@ -5,12 +5,12 @@ lede: "Make plugin pages look like the rest of the panel, in light and dark and 
 
 ## What it is {#what}
 
-A sandboxed page starts as an empty frame. The UI kit, `@imperium/sdk/ui`, gives it the panel's type, buttons, fields, lists and colors, and follows whatever theme the admin picked.
+A sandboxed page starts as an empty frame. The UI kit, `@imperiumpanel/sdk/ui`, gives it the panel's type, buttons, fields, lists and colors, and follows whatever theme the admin picked.
 
-There is nothing to install. In a sandbox the stylesheet and three custom elements are loaded before your `render` runs. Import from `@imperium/sdk/ui` for the `h` helper and for types:
+There is nothing to install. In a sandbox the stylesheet and three custom elements are loaded before your `render` runs. Import from `@imperiumpanel/sdk/ui` for the `h` helper and for types:
 
 ```ts
-import { h } from '@imperium/sdk/ui'
+import { h } from '@imperiumpanel/sdk/ui'
 ```
 
 Trusted plugins get the same kit. Their `render` functions draw into a container with the `imp-kit` class, the theme variables and `data-mode`. The kit's styles only apply inside it, so a plugin looks the same trusted or not, and never restyles the rest of the panel. A trusted plugin may also use the panel's own classes and [Vue components](/docs/plugins-client#vue).

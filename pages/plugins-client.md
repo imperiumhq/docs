@@ -6,7 +6,7 @@ lede: "Everything a plugin does in the browser goes through one object: imperium
 ## How your client file runs {#how}
 
 ```ts title="src/client.ts"
-import { imperium } from '@imperium/sdk'
+import { imperium } from '@imperiumpanel/sdk'
 
 imperium.sidebar.add({ id: 'notes', label: 'Notes', icon: 'note', area: 'server', after: 'Players', page: 'notes' })
 ```
@@ -525,7 +525,7 @@ The root also has `data-mode="light"` or `data-mode="dark"`. [The UI kit](/docs/
 Only for trusted plugins. In a sandbox `imperium.vue` is `undefined`.
 
 ```ts
-import { imperium } from '@imperium/sdk'
+import { imperium } from '@imperiumpanel/sdk'
 
 const vue = imperium.vue
 if (vue) {
@@ -558,7 +558,7 @@ In a sandbox the panel watches your frame's content and sets the frame's height 
 Calls reject with an error that has a `code` and a plain message. In a sandbox it is a `CallError`. In a trusted plugin it is the panel's own error with the same `code`, so check the code, not the class:
 
 ```ts
-import { imperium, type CallError } from '@imperium/sdk'
+import { imperium, type CallError } from '@imperiumpanel/sdk'
 
 try {
   await imperium.console.send('stop')

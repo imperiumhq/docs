@@ -38,7 +38,7 @@ The manifest asks for what the code below uses:
 ```
 
 ```ts title="src/server.ts"
-import { definePlugin } from '@imperium/sdk/server'
+import { definePlugin } from '@imperiumpanel/sdk/server'
 
 export default definePlugin({
   migrations: [
