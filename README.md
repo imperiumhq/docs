@@ -20,7 +20,7 @@ You need Node 20 or newer.
 node scripts/build.mjs
 ```
 
-It prints `12 pages ok`, or a list of what to fix.
+It prints `27 pages ok`, or a list of what to fix.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how pages are written.
 
