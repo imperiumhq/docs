@@ -21,6 +21,6 @@ Deleted files go to the trash for 7 days, unless your host picked another number
 
 **Settings**, then **SFTP**, shows the host, port and user name. The user name is your panel name, a dot and the id of the server, such as `steve.a1b2c3d4`. Each server has its own, and you see only the files of that one.
 
-Sign in with your panel password or with an SSH key from your account.. When the panel has no HTTPS, a node can refuse passwords. The SFTP page says so, and an SSH key works then.
+Sign in with your panel password or with an SSH key from your account. When the panel has no HTTPS, a node can refuse passwords. The SFTP page says so, and an SSH key works then.
 
 SFTP follows your permissions on the server. When someone takes your access away, open connections close within seconds.
