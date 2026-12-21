@@ -285,6 +285,21 @@ await imperium.server.settings.set({ wipeDay: 'friday' })
 
 Server pages, widgets, sidebar items and actions of a plugin with `games` or `match` are hidden on servers outside its scope, so you rarely need `scope`. In the browser, `variables.set` only changes variables the person may edit. `settings` only covers settings with `scope: "server"`. Secrets come back as `{ set: true }` or `{ set: false }`. Set one by passing the new text, or `null` to clear it.
 
+```ts
+const b = await imperium.server.backups.create({ name: 'Before the wipe' })
+const { backup, finished } = await imperium.server.backups.wait(b.id)
+const { images, image } = await imperium.server.images()
+await imperium.server.setImage('Java 21')
+await imperium.server.setSoftware({ software: 'paper', version: '1.21.4' })
+const databases = await imperium.server.databases()
+```
+
+- `images`, `setImage` and `setSoftware` need `servers.startup`.
+- `backups.create`, `backups.list`, `backups.get` and `backups.wait` need `servers.backups`.
+- `databases` needs `databases.read`, and `databases.passwords` for passwords.
+
+These work like the backend calls, see [Backups](/docs/plugins-server#backups), [Images and software](/docs/plugins-server#images) and [Databases](/docs/plugins-server#databases). The person using the page needs the matching right on the server.
+
 ## Console {#console}
 
 ```ts
@@ -327,8 +342,12 @@ const got = await imperium.files.pull({ url: 'https://umod.org/plugins/Kits.cs',
 - `stat` and `search` need `files.read`. The rest need `files.write`.
 - `stat` returns `null` for a missing path.
 - `delete` moves files to the trash unless you pass `{ trash: false }`.
-- `writeBytes` takes a `Uint8Array` or base64 text, up to 16 MB.
+- `writeBytes` takes a `Uint8Array` or base64 text.
 - `pull` also needs `network`. The URL must be `https` and its host must be in your manifest's `network` list. Pass a `sha256` or `sha512` hex digest when you can.
+- `readBytes(path, { offset, length })` returns `{ data, offset, length, size, end }` with `data` as a `Uint8Array`. One read is at most 4 MB, so read a bigger file in parts until `end` is `true`. It needs `files.read`, and the person needs to be allowed to open files.
+- `pull`, `compress` and `decompress` wait for the node for up to an hour, so large files work.
+- A `pull` that does not match its digest fails and the file is deleted. `verified` is `true` only when the node checked a digest.
+- One message from the browser is at most 1 MB, so `writeBytes` fits about 700 KB there. Write bigger files from your backend, or use `pull`.
 
 ## Players {#players}
 
@@ -336,13 +355,13 @@ const got = await imperium.files.pull({ url: 'https://umod.org/plugins/Kits.cs',
 const players = await imperium.players.list()
 const notch = await imperium.players.get('Notch')
 await imperium.players.kick('Notch', 'Back in a minute')
-await imperium.players.ban('Griefer', { reason: 'Griefing spawn', duration: 86400 })
+await imperium.players.ban('Griefer', { reason: 'Griefing spawn', duration: 1440 })
 await imperium.players.action('Notch', 'message', { text: 'Hi from the panel' })
 ```
 
-`list` and `get` need `players.read`. `kick`, `ban` and `action` need `players.manage`. `duration` is in seconds.
+`list` and `get` need `players.read`. `kick`, `ban` and `action` need `players.manage`. `duration` is in minutes, up to 525600, which is a year. Leave it out for a ban without an end.
 
-`action` takes `kick`, `ban`, `unban`, `warn`, `op`, `deop`, `whitelist`, `unwhitelist`, `message`, `teleport`, or another action the game supports.
+`action` takes `kick`, `ban`, `unban`, `warn`, `op`, `deop`, `whitelist`, `unwhitelist`, `message`, `teleport`, or another action the game supports. `target` is where a teleport goes: `'10,64,-20'`, `{ x, y, z }`, `'player:<id>'` or `'place:<id>'`. `inputs` holds the typed inputs a [player provider](/docs/plugins-server#players) asks for.
 
 ## Users and nodes {#users}
 
@@ -445,6 +464,14 @@ if (name !== null) await save(name)
 
 `tone` is `good`, `bad` or `info`. The panel draws toasts and dialogs, so they look native and sit above everything, even from inside a small card's frame. A dialog always names your plugin, so the person knows who is asking.
 
+## Links {#links}
+
+```ts
+button.addEventListener('click', () => imperium.openLink('https://github.com/acme/mod'))
+```
+
+`openLink` asks the panel to open an `http` or `https` address in a new tab, because sandboxed frames cannot open tabs themselves. It needs no permission and only works right after a click. An `https` address on a host in your manifest (`network`, `images` or `homepage`) opens at once when the click was inside your frame. For anything else, and for calls from the background such as an action or a palette entry, the panel shows the full address first and the person opens it from there. It resolves to `true` when the link was opened and `false` when the person cancelled. Links outside a click fail with `no_click`.
+
 ## Pictures from other sites {#images}
 
 ```ts
@@ -524,7 +551,7 @@ A trusted plugin's module may also export a default function. The panel calls it
 
 ## Frame sizing {#sizing}
 
-In a sandbox the panel watches your frame's content and sets the frame's height to match, up to 20,000 pixels. You do not need to do anything. A widget at 0 pixels hides its card, see [Widgets](#widgets). Keep the top-level element in normal flow, not `position: fixed` or `absolute`, so its height can be measured. Width follows the space the panel gives you, down to 390 pixels on phones.
+In a sandbox the panel watches your frame's content and sets the frame's height to match, up to 20,000 pixels. You do not need to do anything. A widget at 0 pixels hides its card, see [Widgets](#widgets). Keep the top-level element in normal flow, not `position: fixed` or `absolute`, so its height can be measured. A widget that was hidden comes back with `imperium.frame.show()`, whatever its height was. Width follows the space the panel gives you, down to 390 pixels on phones.
 
 ## Errors {#errors}
 
@@ -562,7 +589,7 @@ Messages you throw are shown to people, so write them for people.
 - Calls per minute: 600 per person, counting calls that reach the API. Toasts and navigation do not count.
 - Calls waiting at once: 256.
 - One message: 1 MB.
-- Time for a call: 15 seconds.
+- Time for a call: 15 seconds, or an hour for `files.pull`, `files.compress` and `files.decompress`.
 - Time for a dialog: 10 minutes.
 - Time for an action's `run`: 10 seconds in a sandbox.
 - Time to start: 8 seconds.
