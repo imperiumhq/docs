@@ -242,10 +242,16 @@ Needs `jobs`.
 jobs: [{ id: 'sync', every: '15m', run: async (ctx) => {} }]
 ```
 
+```ts
+jobs: [{ id: 'wipe', cron: '0 18 * * 4', timezone: 'Europe/Berlin', run: async (ctx) => {} }]
+```
+
 - `id`: lowercase letters, digits, `_` and `-`, up to 40 characters.
 - `every`: a number and a unit, `s`, `m`, `h` or `d`, from `1m` to `30d`.
+- `cron`: instead of `every`, the usual 5 parts (minute, hour, day of month, month, day of week), or `@hourly`, `@daily`, `@weekly`, `@monthly` or `@yearly`.
+- `timezone`: only with `cron`, an IANA name like `Europe/Berlin`. Without it, cron runs in UTC.
 
-The first run is one interval after the plugin first starts. The panel checks for due jobs about once a minute, so timing is to the minute. A run may take up to 5 minutes. The last error is kept and shown to admins.
+Give each job either `every` or `cron`, not both. A plugin with an invalid schedule does not start. An `every` job first runs one interval after the plugin first starts. The panel checks for due jobs about once a minute, so timing is to the minute. A run may take up to 5 minutes. The last error is kept and shown to admins.
 
 ## Events {#events}
 
@@ -253,10 +259,12 @@ Needs `events`, plus the read permission for that event:
 
 - `server.started`, also needs `servers.read`: someone starts a server from the panel and the node accepts it. The payload is `{ server, uuid, name, at }`.
 - `server.stopped`, also needs `servers.read`: someone stops or kills a server from the panel. The payload is `{ server, uuid, name, signal, at }`, where `signal` is `stop` or `kill`.
+- `server.installed`, also needs `servers.read`: a node reports an install or reinstall finished or failed. The payload is `{ server, uuid, name, ok, reinstall, error, at }`.
+- `server.crashed`, also needs `servers.read`: a node reports a new crash. The payload is `{ server, uuid, name, report, file, reason, exitCode, oomKilled, at }`, where `report` is the crash report id.
 - `backup.finished`, also needs `servers.read`: a node reports a backup finished or failed. The payload is `{ server, uuid, name, backup, backupName, ok, bytes, error, at }`.
 - `user.created`, also needs `users.read`: someone registers, signs up with Discord, GitHub or Google, or an admin creates a user. The payload is `{ user, username, at }`.
 
-A restart sends neither `server.started` nor `server.stopped`. `server` is the server's short id, the one used in panel addresses and panel calls. `at` is an ISO time. Handlers have 30 seconds. Events are delivered once, while your plugin is running, and are not replayed.
+A restart sends neither `server.started` nor `server.stopped`. `server` is the server's short id, the one used in panel addresses and panel calls. `at` is an ISO time. Handlers have 30 seconds. Events are delivered once, while your plugin is running, and are not replayed. Server events only reach plugins whose `games` and `match` fit that server.
 
 ## Panel calls {#panel}
 

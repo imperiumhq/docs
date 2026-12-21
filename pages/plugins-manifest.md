@@ -96,7 +96,7 @@ Admins see this list on install, and again on any update that adds one. The pane
 - `storage`: its own key-value store and its own database schema.
 - `routes`: its own HTTP routes under `/api/plugins/<id>/`.
 - `jobs`: scheduled jobs.
-- `events`: panel events: `server.started`, `server.stopped`, `backup.finished` and `user.created`.
+- `events`: panel events: `server.started`, `server.stopped`, `server.installed`, `server.crashed`, `backup.finished` and `user.created`.
 - `network`: outbound HTTP from the backend to the domains in `network`.
 
 The panel's own permissions still apply underneath. A plugin with `console.write`, used by someone who cannot use that server's console, is refused exactly like the person would be.
