@@ -75,9 +75,31 @@ A plugin with `games` or `match` only applies to matching servers. The panel enf
 
 `files.pull` only accepts `https` URLs whose host is in the manifest's `network` list. The panel checks this, and that the host is public, before the node gets the URL. Pass a `sha256` or `sha512` digest for anything that runs, so a changed download is refused. `files.writeBytes` is capped at 16 MB per call.
 
+The panel follows up to 5 redirects itself and checks every hop the same way, so a listed host cannot send the node to a private address. The only unlisted hosts allowed are GitHub's download hosts, and only right after an allowed `github.com` or `api.github.com`. `ctx.fetch` follows redirects under the same rules and drops `authorization` when the host changes.
+
+## Pictures from other sites {#images}
+
+Sandboxed frames can only load pictures through the panel. It signs each address for an hour, fetches the picture itself, and refuses private addresses, hosts outside the manifest's `images` list, and anything that is not a raster image by its first bytes. Pictures are capped at 5 MB and sent with a locked-down content policy. SVG is never proxied, because it can carry script.
+
+## RCON {#rcon}
+
+Admins see `game.rcon` as a risky permission, because RCON is full control of the game.
+
+- The plugin never receives the password. The panel reads it from the server's startup variables.
+- The panel only connects to the server's own ports.
+- The person, or the plugin in the background, needs `console.send` on that server.
+- Every command goes into the server's activity log.
+- Commands are one line up to 1000 characters, output is capped at 64 KB, and each plugin gets 120 commands a minute per server.
+
+## Player providers and schedules {#providers}
+
+A player provider only answers for servers in its plugin's scope, and runs as the person using the page, so it never sees more than they can. The panel still records actions and bans itself.
+
+A schedule made by a person is checked against that person every time it is due. If they lost access, were suspended or were deleted, the run is skipped and logged.
+
 ## Startup variables {#startup}
 
-`servers.startup` can only change variables the owner could change. Hidden or locked variables need `servers.startup.admin`, which admins see as its own risky permission on install. Variable values never go into the audit log, only their names.
+`servers.startup` can only change variables the owner could change. Hidden or locked variables need `servers.startup.admin`, which admins see as its own risky permission on install. Variable values never go into the audit log, only their names. `servers.startup.get` shows the template's install script read-only, and plugins cannot change it.
 
 ## Routes and files {#routes}
 

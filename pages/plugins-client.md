@@ -150,6 +150,15 @@ imperium.widgets.add({
 
 The panel draws the card around your widget, so do not add your own border or background at the top level.
 
+A widget with nothing to show can hide its card:
+
+```ts
+if (!notes.length) imperium.frame.hide()
+else imperium.frame.show()
+```
+
+A sandboxed widget whose content is 0 pixels tall is hidden the same way, and so is a trusted widget whose root element is. The card comes back once it has height again, or when you call `show()`. `frame.hide()` only affects widgets. In trusted code, use the 0 height instead.
+
 ## Actions {#actions}
 
 ```ts
@@ -413,7 +422,48 @@ const sure = await imperium.dialog.confirm({
 })
 ```
 
+Ask for a line of text with `prompt`:
+
+```ts
+const name = await imperium.dialog.prompt({
+  title: 'Rename the kit',
+  label: 'Name',
+  value: kit.name,
+  required: true,
+  maxLength: 32,
+  pattern: '[A-Za-z0-9 _-]+',
+  patternHint: 'Letters, digits, spaces, _ and -.',
+})
+if (name !== null) await save(name)
+```
+
+- `prompt` resolves to the text, or `null` when the person cancels.
+- The panel checks `required`, `minLength`, `maxLength` (up to 2000) and `pattern` (up to 200 characters, matched against the whole value) before the person can confirm, and shows `patternHint` under the field.
+- `secret: true` masks the input, for a password or token.
+- `multiline: true` gives a larger box.
+- One dialog per plugin can be open at a time.
+
 `tone` is `good`, `bad` or `info`. The panel draws toasts and dialogs, so they look native and sit above everything, even from inside a small card's frame. A dialog always names your plugin, so the person knows who is asking.
+
+## Pictures from other sites {#images}
+
+```ts
+const src = await imperium.images.url('https://avatars.steamstatic.com/abc_full.jpg')
+const list = await imperium.images.urls(players.map((p) => p.avatar))
+```
+
+Sandboxed frames cannot load pictures from the internet. List the hosts in the manifest's [images](/docs/plugins-manifest#images) field, then ask for proxied addresses. `urls` takes up to 100 at a time and returns `null` for any it cannot proxy. The addresses work for about an hour.
+
+## Game query and RCON {#game}
+
+```ts
+const q = await imperium.game.query()
+const r = await imperium.game.rcon('status')
+```
+
+- `query(opts?, server?)` needs `servers.read`. `opts` can name a `protocol` and one of the server's `port`s.
+- `rcon(command, server?)` needs `game.rcon` and an [RCON profile](/docs/plugins-manifest#rcon), and the person needs `console.send` on the server.
+- Both use the open server unless you pass one. See [the backend docs](/docs/plugins-server#game) for the limits.
 
 ## Theme tokens {#tokens}
 
@@ -474,7 +524,7 @@ A trusted plugin's module may also export a default function. The panel calls it
 
 ## Frame sizing {#sizing}
 
-In a sandbox the panel watches your frame's content and sets the frame's height to match, up to 20,000 pixels. You do not need to do anything. Keep the top-level element in normal flow, not `position: fixed` or `absolute`, so its height can be measured. Width follows the space the panel gives you, down to 390 pixels on phones.
+In a sandbox the panel watches your frame's content and sets the frame's height to match, up to 20,000 pixels. You do not need to do anything. A widget at 0 pixels hides its card, see [Widgets](#widgets). Keep the top-level element in normal flow, not `position: fixed` or `absolute`, so its height can be measured. Width follows the space the panel gives you, down to 390 pixels on phones.
 
 ## Errors {#errors}
 
@@ -495,7 +545,7 @@ try {
 - `invalid`: a field is missing or wrong. The message says which.
 - `not_found`: the page, server or player does not exist.
 - `timeout`: no answer in 15 seconds.
-- `busy`: too many calls waiting at once, or a confirm dialog from this plugin is already open.
+- `busy`: too many calls waiting at once, or a dialog from this plugin is already open.
 - `rate_limited`: over 600 API calls a minute for one person.
 - `stopped`: the plugin was turned off while the call was waiting.
 
