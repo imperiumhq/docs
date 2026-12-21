@@ -47,6 +47,8 @@ Every package has an `imperium.json` at its root. The panel checks it strictly o
 
 - `permissions`: a list of the [permissions](#permissions) below, each once.
 - `network`: the domains your backend may call, like `api.example.net` or `*.example.net`. Up to 32. Needs the `network` permission, and the `network` permission needs at least one domain.
+- `images`: the domains your browser code may show pictures from, through the panel. Same format as `network`, up to 16. See [Image hosts](#images).
+- `rcon`: how to reach the game's RCON, one profile or a list. Needs the `game.rcon` permission, and `game.rcon` needs a profile. See [RCON profiles](#rcon).
 - `client`: the path to your browser code, an ES module ending in `.js` or `.mjs`.
 - `server`: the path to your backend, an ES module ending in `.js` or `.mjs`. The `routes` and `jobs` permissions need one.
 - `settings`: settings admins and server owners can edit. See [Settings](#settings).
@@ -84,6 +86,7 @@ Admins see this list on install, and again on any update that adds one. The pane
 - `servers.power`: start, stop, restart and kill, with `servers.power`, if the person may.
 - `console.read`: read recent console lines with `console.logs`. On the backend it also allows a live console connection with `c.panel.call('console.socket')`.
 - `console.write`: send console commands with `console.send`.
+- `game.rcon`: run commands over the game's RCON with `game.rcon`. The panel signs in with the server's RCON password for the plugin, so admins see this as a risky permission.
 - `files.read`: list, read, stat and search server files with `files.list`, `files.read`, `files.stat` and `files.search`.
 - `files.write`: write, upload, move and delete server files with `files.write`, `files.writeBytes`, `files.mkdir`, `files.rename`, `files.copy`, `files.delete`, `files.compress`, `files.decompress` and `files.pull`.
 - `players.read`: the player list and player details, with `players.list` and `players.get`. On the backend it also allows ops and whitelist with `c.panel.call('players.lists')`.
@@ -95,7 +98,7 @@ Admins see this list on install, and again on any update that adds one. The pane
 - `nodes.read`: list nodes with `nodes.list`. Only works for admins.
 - `storage`: its own key-value store and its own database schema.
 - `routes`: its own HTTP routes under `/api/plugins/<id>/`.
-- `jobs`: scheduled jobs.
+- `jobs`: scheduled jobs and per-server schedules.
 - `events`: panel events: `server.started`, `server.stopped`, `server.installed`, `server.crashed`, `backup.finished` and `user.created`.
 - `network`: outbound HTTP from the backend to the domains in `network`.
 
@@ -164,6 +167,41 @@ When a plugin has `games` or `match`:
 - in jobs and events, `servers.list` only returns matching servers
 
 Without `games` or `match`, a plugin applies to every server.
+
+## Image hosts {#images}
+
+Sandboxed browser code cannot load pictures from the internet directly. List the hosts in `images`, then ask the panel for a proxied address:
+
+```json title="imperium.json"
+{ "images": ["avatars.steamstatic.com", "*.imgur.com"] }
+```
+
+```ts
+const src = await imperium.images.url('https://avatars.steamstatic.com/abc_full.jpg')
+```
+
+- Only `https` addresses on these hosts, with at most 3 redirects that stay on them.
+- Only PNG, JPEG, WebP, GIF and AVIF, up to 5 MB. SVG is refused.
+- Admins see the hosts when they install the plugin.
+
+## RCON profiles {#rcon}
+
+```json title="imperium.json"
+{
+  "permissions": ["game.rcon"],
+  "rcon": [
+    { "protocol": "webrcon", "portVar": ["RCON_PORT"], "passwordVar": ["RCON_PASS", "RCON_PASSWORD"], "games": ["rust"] },
+    { "protocol": "source", "portVar": ["RCON_PORT"], "passwordVar": ["RCON_PASSWORD"] }
+  ]
+}
+```
+
+- `protocol`: `source`, `webrcon`, `telnet` or `battleye`.
+- `passwordVar`: 1 to 8 startup variable names. The first one with a value is used.
+- `portVar`: optional, 1 to 8 startup variable names. Without one, or when none has a value, the server's main port is used.
+- `games`: optional, the games this profile is for. The first profile whose `games` fits the server wins, then the first without `games`.
+
+Up to 16 profiles. The port must be one of the server's own ports. `@imperium/gamekit` lists the usual names for each game in `game(id).rcon`.
 
 ## First-party ids {#first-party}
 
