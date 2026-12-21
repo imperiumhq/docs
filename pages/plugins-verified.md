@@ -76,6 +76,15 @@ The panel has the registry's public keys built in, each under a `keyId` such as 
 - **Once a day**, it fetches the registry's signed `revoked.json`. If a plugin you have is on it, the panel turns it off at once and tells every admin why. A revoked version cannot be installed or turned back on.
 - **Only allow verified plugins** is an admin setting, off by default on self-hosted panels. With it on, unverified packages cannot be installed or turned on, and any unverified plugin or theme that is on gets turned off. Hosts can force it with `PLUGINS_VERIFIED_ONLY=1`. Imperium Cloud does.
 
+## First-party packages {#first-party}
+
+A registry signature may name the package's source repo in a `source` field, covered by the signature. The panel installs a package whose id starts with `imperium.` only when:
+
+- the signature checks out against a built-in Imperium key
+- `source` is a repo under `https://github.com/imperiumhq/`
+
+Anything else with such an id is refused with `reserved_id`, sideloaded or not. Signatures without `source` keep working for every other id.
+
 ## Revocations {#revocations}
 
 `revoked.json` is signed with the same keys:

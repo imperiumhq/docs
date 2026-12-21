@@ -32,7 +32,7 @@ Every package has an `imperium.json` at its root. The panel checks it strictly o
 
 ## Fields for every package {#common}
 
-- `id`, required: reverse-domain and lowercase, like `acme.player-notes`. Letters, digits, dots and hyphens, at least one dot, up to 48 characters. Ids starting with `imperium.` are kept for official packages. The id never changes between versions.
+- `id`, required: reverse-domain and lowercase, like `acme.player-notes`. Letters, digits, dots and hyphens, at least one dot, up to 48 characters. Ids starting with `imperium.` are kept for official packages, see [First-party ids](#first-party). The id never changes between versions.
 - `name`, required: up to 64 characters.
 - `version`, required: semver, like `1.2.0` or `2.0.0-beta.1`.
 - `kind`, required: `plugin` or `theme`.
@@ -49,7 +49,9 @@ Every package has an `imperium.json` at its root. The panel checks it strictly o
 - `network`: the domains your backend may call, like `api.example.net` or `*.example.net`. Up to 32. Needs the `network` permission, and the `network` permission needs at least one domain.
 - `client`: the path to your browser code, an ES module ending in `.js` or `.mjs`.
 - `server`: the path to your backend, an ES module ending in `.js` or `.mjs`. The `routes` and `jobs` permissions need one.
-- `settings`: settings admins can edit. See [Settings](#settings).
+- `settings`: settings admins and server owners can edit. See [Settings](#settings).
+- `games`: the games your plugin works with. See [Server scope](#scope).
+- `match`: extra checks on the server's egg, image or startup. See [Server scope](#scope).
 
 ## Fields for themes {#theme}
 
@@ -82,10 +84,13 @@ Admins see this list on install, and again on any update that adds one. The pane
 - `servers.power`: start, stop, restart and kill, with `servers.power`, if the person may.
 - `console.read`: read recent console lines with `console.logs`. On the backend it also allows a live console connection with `c.panel.call('console.socket')`.
 - `console.write`: send console commands with `console.send`.
-- `files.read`: list and read server files with `files.list` and `files.read`.
-- `files.write`: write server files with `files.write`.
+- `files.read`: list, read, stat and search server files with `files.list`, `files.read`, `files.stat` and `files.search`.
+- `files.write`: write, upload, move and delete server files with `files.write`, `files.writeBytes`, `files.mkdir`, `files.rename`, `files.copy`, `files.delete`, `files.compress`, `files.decompress` and `files.pull`.
 - `players.read`: the player list and player details, with `players.list` and `players.get`. On the backend it also allows ops and whitelist with `c.panel.call('players.lists')`.
 - `players.manage`: player actions such as message, kick, ban and whitelist, with `players.action`.
+- `servers.startup`: read the startup command with `servers.startup.get`, and read and change startup variables with `servers.variables.get` and `servers.variables.set`.
+- `servers.startup.admin`: together with `servers.startup`, also read and change variables that are hidden or locked for owners. Needs `servers.startup`.
+- `servers.reinstall`: run the install script again with `servers.reinstall`.
 - `users.read`: list panel users with `users.list`. Only works for admins. Also needed for `user.created`.
 - `nodes.read`: list nodes with `nodes.list`. Only works for admins.
 - `storage`: its own key-value store and its own database schema.
@@ -121,6 +126,50 @@ The types, and the extra fields each one takes:
   { "key": "webhook", "type": "secret", "label": "Discord webhook" }
 ]
 ```
+
+Every setting may also have `scope`:
+
+- `panel`, the default: one value for the whole panel, edited by admins.
+- `server`: one value per server, edited by the server's owner or an admin on that server.
+
+Your backend reads server settings with `ctx.server.settings`, the browser with `imperium.server.settings`. A secret with `scope: "server"` is sealed per server, and the browser only ever sees `{ set: true }` or `{ set: false }`.
+
+```json
+{ "key": "licenseKey", "type": "secret", "label": "Keymaster licence key", "scope": "server" }
+```
+
+## Server scope {#scope}
+
+Most game plugins only make sense on one kind of server. `games` tells the panel which:
+
+```json
+{ "games": ["rust"], "match": { "egg": "carbon|oxide" } }
+```
+
+The panel works out each server's game from its egg, startup command and image. The known games are `minecraft`, `bedrock`, `rust`, `fivem`, `gmod`, `cs2`, `source`, `valheim`, `terraria`, `palworld`, `ark`, `ark-sa`, `dayz`, `reforger`, `zomboid`, `unturned`, `7dtd`, `hytale`, `factorio`, `satisfactory`, `discord` and `generic`. Up to 16 in `games`.
+
+`match` is optional and narrows it further. Each key is a case-insensitive pattern that must match:
+
+- `egg`: the egg name.
+- `image`: the Docker image.
+- `startup`: the startup command.
+
+Patterns are plain regular expressions, up to 200 characters. Backreferences, lookarounds, named groups and nested repeats like `(a+)+` are refused.
+
+When a plugin has `games` or `match`:
+
+- its server pages, widgets, sidebar items and actions only show on matching servers
+- events only arrive for matching servers
+- every panel call that names another server fails with `plugin_scope`
+- in jobs and events, `servers.list` only returns matching servers
+
+Without `games` or `match`, a plugin applies to every server.
+
+## First-party ids {#first-party}
+
+Ids starting with `imperium.` are for official packages. The panel installs one only when the package has a registry signature that checks out against the built-in Imperium key and names a source repo under `https://github.com/imperiumhq/`. An unsigned or sideloaded package with such an id is refused with `reserved_id`, and an installed one whose signature stops checking out is turned off.
+
+To build one on your machine, run `imperium-plugin validate --first-party` or `imperium-plugin pack --first-party`.
 
 ## Engine ranges {#engine}
 
