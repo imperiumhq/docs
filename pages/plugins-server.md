@@ -293,7 +293,7 @@ Needs `events`, plus the read permission for that event:
 - `server.stopped`, also needs `servers.read`: someone stops or kills a server from the panel. The payload is `{ server, uuid, name, signal, at }`, where `signal` is `stop` or `kill`.
 - `server.installed`, also needs `servers.read`: a node reports an install or reinstall finished or failed. The payload is `{ server, uuid, name, ok, reinstall, error, at }`.
 - `server.crashed`, also needs `servers.read`: a node reports a new crash. The payload is `{ server, uuid, name, report, file, reason, exitCode, oomKilled, at }`, where `report` is the crash report id.
-- `backup.finished`, also needs `servers.read`: a node reports a backup finished or failed. The payload is `{ server, uuid, name, backup, backupName, ok, bytes, error, at }`.
+- `backup.finished`, also needs `servers.read`: a backup finished or failed. With backup storage it fires once the copy there is confirmed, or with `ok: false` when sending is given up and only the node has it. The payload is `{ server, uuid, name, backup, backupName, ok, bytes, error, at }`.
 - `user.created`, also needs `users.read`: someone registers, signs up with Discord, GitHub or Google, or an admin creates a user. The payload is `{ user, username, at }`.
 
 A restart sends neither `server.started` nor `server.stopped`. `server` is the server's short id, the one used in panel addresses and panel calls. `at` is an ISO time. Handlers have 30 seconds. Events are delivered once, while your plugin is running, and are not replayed. Server events only reach plugins whose `games` and `match` fit that server.
@@ -391,7 +391,7 @@ const { backup, finished } = await c.panel.servers.backups.wait('rust0001', b.id
 const all = await c.panel.servers.backups.list('rust0001')
 ```
 
-These need `servers.backups` and use the panel's own backups, so they show on the Backups page and count towards the server's limit. `create` answers within a few seconds, often while the backup is still being made. A backup is `{ id, name, bytes, ok, locked, error, createdAt, completedAt }`: `ok` is `null` while it runs, then `true` or `false`. `wait` returns `{ backup, finished }` and waits 10 minutes unless you pass another time, up to an hour. The `backup.finished` event fires too. A full server answers 409. Plugins cannot restore, delete or download backups.
+These need `servers.backups` and use the panel's own backups, so they show on the Backups page and count towards the server's limit. `create` answers within a few seconds, often while the backup is still being made. A backup is `{ id, name, bytes, ok, locked, error, createdAt, completedAt }`: `ok` is `null` while it runs, then `true` or `false`. `offsite` is `true` once a copy is confirmed in the panel's backup storage; until then `ok` only means the node has it. `wait` returns `{ backup, finished }` and waits 10 minutes unless you pass another time, up to an hour. The `backup.finished` event fires too. A full server answers 409. Plugins cannot restore, delete or download backups.
 
 ## Startup and reinstall {#startup}
 
