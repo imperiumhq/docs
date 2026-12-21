@@ -8,6 +8,7 @@
       "install-options",
       "install-split",
       "nodes",
+      "backup-storage",
       "upgrading",
       "troubleshooting"
     ]
