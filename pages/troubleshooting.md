@@ -30,6 +30,7 @@ sudo docker compose logs --tail 50 api caddy
 
 - On the node, check the daemon with `sudo systemctl status imperiumd` and `sudo journalctl -u imperiumd -n 50`.
 - The API has to reach the node on port 8080. Open it in the node's firewall for the API machine's address.
+- The node's page under **Admin**, **Nodes** says when something else answers in the node's place. Compare the fingerprint with `sudo imperiumd games fingerprint` on the machine.
 - The panel checks each node once a minute, so give it a minute after pairing.
 
 ## The node token was refused {#token}

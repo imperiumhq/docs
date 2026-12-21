@@ -46,4 +46,4 @@ The panel's web server passes `/api` on to the API, so your browser only ever ta
 - An API on its own machine needs 80 and 443 open to the panel machine.
 - Each node needs 8080 open to the API machine, 2022 for SFTP, and the game ports you give it.
 
-The API reaches nodes over plain HTTP on port 8080 in this beta. Keep that port on a private network, or limit it to the API machine's address in your firewall. Browsers never connect to it: consoles, downloads and uploads go through the panel's own address, so nodes need no certificate.
+The connection to a node is [encrypted](/docs/nodes#encryption) with a certificate the node makes itself. Still limit port 8080 to the API machine's address in your firewall, because nobody else needs it. Browsers never connect to it: consoles, downloads and uploads go through the panel's own address.
