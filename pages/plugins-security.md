@@ -30,15 +30,15 @@ In both cases permissions are enforced on every call. Trust is about how the cod
 
 ## The backend process {#process}
 
-Your backend runs in its own Bun process, never inside the panel. On Linux the panel starts it with bubblewrap:
+Your backend runs in its own Bun process, never inside the panel. Panels made by the installer run it in a separate container, `imperium-plugins`, that has no network, no secrets, a read-only disk and none of the panel's files. Every plugin gets its own system user there, without any privileges. A panel you run yourself without that container uses bubblewrap instead. Both give a sandboxed backend the same view:
 
-- **Files**: it sees the system's `/usr`, its own package (read only) and a private, empty `/tmp`. It cannot see the panel's files, its config, `.env` files, other plugins or user data.
+- **Files**: it sees the system's own programs, its own package and a private temporary folder. Both are thrown away when it stops. It cannot see the panel's files, its config, `.env` files, other plugins or user data.
 - **Environment**: the environment is cleared. It only gets `IMPERIUM_PLUGIN_ID`, `IMPERIUM_PLUGIN_VERSION`, `IMPERIUM_PLUGIN_TRUSTED` and a few basics: `HOME`, `PATH`, `TMPDIR`, `TZ` and `NODE_ENV`. No database address, no app key, no mail or API keys.
-- **Network**: sandboxed plugins have no network at all. `fetch`, `WebSocket` and Bun's socket APIs are switched off, and the process has its own network namespace. `ctx.fetch` asks the panel to make the request, and the panel only allows the domains in your manifest, never private or local addresses.
-- **Processes**: it runs in its own PID namespace and session, and dies with the panel.
+- **Network**: sandboxed plugins have no network at all. `fetch`, `WebSocket` and Bun's socket APIs are switched off, and the process has no network interface to use. `ctx.fetch` asks the panel to make the request, and the panel only allows the domains in your manifest, never private or local addresses.
+- **Processes**: it cannot read, signal or trace other plugins, and everything it started is killed when it stops.
 - **Talking to the panel**: only over a message channel on stdin and stdout. Every message is checked against the plugin's granted permissions before anything happens.
 
-If bubblewrap is missing, the panel refuses to run sandboxed backends and tells the admin why. Trusted plugins can still run as a plain process. Developers can set `PLUGIN_SANDBOX=off` on their own machine. The other host settings are on [Plugins and themes](/docs/plugins#host-settings).
+If there is no working sandbox, the panel refuses to run sandboxed backends and tells the admin why. It never runs them without one. Trusted plugins can still run as a plain process. Developers can set `PLUGIN_SANDBOX=off` on their own machine. The other host settings are on [Plugins and themes](/docs/plugins#host-settings).
 
 ## The database {#database}
 

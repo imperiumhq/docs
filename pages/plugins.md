@@ -155,7 +155,8 @@ Refused installs, the **Only allow verified plugins** setting, revocation checks
 
 These environment variables are read by the panel's API:
 
-- `PLUGIN_SANDBOX`: `auto` (the default) uses bubblewrap when it works, and otherwise only runs trusted plugins' backends. `bwrap` requires bubblewrap for every plugin. `off` runs backends as plain processes, for development only.
+- `PLUGIN_SANDBOX`: `auto` (the default) uses the plugin container when there is one, then bubblewrap when it works, and otherwise only runs trusted plugins' backends. `bwrap` requires bubblewrap for every plugin. `off` runs backends as plain processes, for development only.
+- `PLUGIN_RUNNER_SOCKET`: the socket of the plugin container. The installer sets it.
 - `PLUGINS_VERIFIED_ONLY`: `1` or `true` forces **Only allow verified plugins** on.
 - `PLUGIN_REVOCATION_URL`: where the signed revocation list comes from. Defaults to the Imperium registry. `off` turns the daily check off.
 - `PLUGIN_REGISTRY_URL`: where registry installs download from. Defaults to the releases of the Imperium registry, shown below.
@@ -168,4 +169,6 @@ These environment variables are read by the panel's API:
 https://github.com/imperiumhq/registry/releases/download
 ```
 
-If bubblewrap is missing, sandboxed backends do not run and the panel tells you why. Install it with your package manager, for example `sudo apt install bubblewrap`.
+The installer sets the sandbox up for you. If you installed 0.5.0-beta.1, run the installer again to add it. Check on it with `docker logs imperium-plugins`.
+
+If you run the API yourself, install bubblewrap with your package manager, for example `sudo apt install bubblewrap`. Without a sandbox, sandboxed backends do not run and the panel tells you why.
