@@ -5,7 +5,11 @@
       "index",
       "requirements",
       "install",
-      "nodes"
+      "install-options",
+      "install-split",
+      "nodes",
+      "upgrading",
+      "troubleshooting"
     ]
   },
   {
