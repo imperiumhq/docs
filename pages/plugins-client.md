@@ -256,6 +256,26 @@ type ServerInfo = {
 
 Every method that takes a server as its last argument uses the open server when you leave it out.
 
+## Scope, startup and server settings {#server-extras}
+
+```ts
+const { game, inScope } = await imperium.server.scope()
+const startup = await imperium.server.startup()
+const vars = await imperium.server.variables.get()
+await imperium.server.variables.set({ WORLD_SIZE: '4000' })
+await imperium.server.reinstall()
+const mine = await imperium.server.settings.get()
+await imperium.server.settings.set({ wipeDay: 'friday' })
+```
+
+- `scope(server?)`: no permission. Returns the server's game and whether your plugin applies to it.
+- `startup(server?)`, `variables.get(server?)`, `variables.set(values, server?)`: need `servers.startup`.
+- `reinstall(server?)`: needs `servers.reinstall`.
+- `settings.get(server?)`: the person must be able to see the server.
+- `settings.set(values, server?)`: the person must own the server or be an admin.
+
+Server pages, widgets, sidebar items and actions of a plugin with `games` or `match` are hidden on servers outside its scope, so you rarely need `scope`. In the browser, `variables.set` only changes variables the person may edit. `settings` only covers settings with `scope: "server"`. Secrets come back as `{ set: true }` or `{ set: false }`. Set one by passing the new text, or `null` to clear it.
+
 ## Console {#console}
 
 ```ts
@@ -281,6 +301,25 @@ await imperium.files.write('motd.txt', 'Welcome back')
 ```
 
 `list` and `read` need `files.read`. `write` needs `files.write`. Entries have `name`, `directory`, `size` and `modified`.
+
+```ts
+const info = await imperium.files.stat('oxide/plugins/Kits.cs')
+const hits = await imperium.files.search('Kits', { dir: 'oxide' })
+await imperium.files.mkdir('oxide/data')
+await imperium.files.rename('a.cfg', 'cfg/a.cfg')
+const copy = await imperium.files.copy('cfg/a.cfg')
+await imperium.files.delete(['logs/old.log'])
+const archive = await imperium.files.compress(['oxide'], { format: 'zip' })
+await imperium.files.decompress('oxide/pack.zip')
+await imperium.files.writeBytes('maps/custom.map', bytes)
+const got = await imperium.files.pull({ url: 'https://umod.org/plugins/Kits.cs', dir: 'oxide/plugins', sha256: '...' })
+```
+
+- `stat` and `search` need `files.read`. The rest need `files.write`.
+- `stat` returns `null` for a missing path.
+- `delete` moves files to the trash unless you pass `{ trash: false }`.
+- `writeBytes` takes a `Uint8Array` or base64 text, up to 16 MB.
+- `pull` also needs `network`. The URL must be `https` and its host must be in your manifest's `network` list. Pass a `sha256` or `sha512` hex digest when you can.
 
 ## Players {#players}
 

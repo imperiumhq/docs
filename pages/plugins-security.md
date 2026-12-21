@@ -58,7 +58,26 @@ Browser calls, and backend calls made while handling a route, run as the signed-
 - A plugin with `users.read` gets "forbidden" when a non-admin is using it.
 - API key scopes still apply when the person is signed in with an API key.
 
-Jobs, events and `start` have no user. They run as the plugin, with only its granted permissions, using the access of the admin who turned it on. Only plugins granted `jobs` or `events` can make calls outside a route.
+Jobs, events and `start` have no user. They run as the plugin's own identity, not as the admin who turned it on:
+
+- it holds only the permissions the admin granted
+- it only reaches servers in the plugin's scope
+- the plugin layer checks it before each call, and the panel route checks it again like an API key limited to those permissions
+- its actions show in the activity log with the plugin's id as the actor
+
+Only plugins granted `jobs` or `events` can make calls outside a route.
+
+## Server scope {#scope}
+
+A plugin with `games` or `match` only applies to matching servers. The panel enforces this on the server side for panel calls, per-server data and events, not only by hiding pages. A call for a server outside the scope fails with `plugin_scope`.
+
+## Files from the internet {#pull}
+
+`files.pull` only accepts `https` URLs whose host is in the manifest's `network` list. The panel checks this, and that the host is public, before the node gets the URL. Pass a `sha256` or `sha512` digest for anything that runs, so a changed download is refused. `files.writeBytes` is capped at 16 MB per call.
+
+## Startup variables {#startup}
+
+`servers.startup` can only change variables the owner could change. Hidden or locked variables need `servers.startup.admin`, which admins see as its own risky permission on install. Variable values never go into the audit log, only their names.
 
 ## Routes and files {#routes}
 

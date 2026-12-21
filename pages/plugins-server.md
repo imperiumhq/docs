@@ -214,6 +214,26 @@ Unset settings come back as their `default`, or `null`. Settings are read fresh 
 
 Secret settings are sealed in the database with the panel's key. Your backend gets them in clear text through `ctx.settings`. They never go to the browser: the client SDK does not get secret keys at all, and admin screens only see `{ set: true }` or `{ set: false }`. Never log a secret.
 
+## Per-server data {#server-data}
+
+`ctx.server` holds data that belongs to one server. Every call takes the server's short id, and fails with `plugin_scope` if the server is outside your `games` and `match`.
+
+```ts
+const game = await ctx.server.game('rust0001')
+const all = await ctx.server.settings.all('rust0001')
+const key = await ctx.server.settings.get<string>('rust0001', 'licenseKey')
+await ctx.server.kv.set('rust0001', 'last-wipe', { at: Date.now() })
+const last = await ctx.server.kv.get('rust0001', 'last-wipe')
+const keys = await ctx.server.kv.list('rust0001', 'wipe-')
+await ctx.server.kv.delete('rust0001', 'last-wipe')
+```
+
+- `game` needs `servers.read` and returns `{ server, game, inScope }`.
+- `settings` reads the settings with `scope: "server"`, secrets in clear text.
+- `kv` needs `storage`. Up to 1000 keys per server, values under 64 KB.
+
+Deleting a server deletes its data.
+
 ## Jobs {#jobs}
 
 Needs `jobs`.
@@ -265,8 +285,12 @@ Each call needs a permission:
 - `servers.power`: `servers.power`.
 - `console.logs`, `console.socket`: `console.read`.
 - `console.send`: `console.write`.
-- `files.list`, `files.read`: `files.read`.
-- `files.write`: `files.write`.
+- `files.list`, `files.read`, `files.stat`, `files.search`: `files.read`.
+- `files.write`, `files.writeBytes`, `files.mkdir`, `files.rename`, `files.copy`, `files.delete`, `files.compress`, `files.decompress`: `files.write`.
+- `files.pull`: `files.write` and `network`.
+- `servers.startup.get`, `servers.variables.get`, `servers.variables.set`: `servers.startup`.
+- `servers.reinstall`: `servers.reinstall`.
+- `servers.waitFor`: `servers.read`.
 - `players.list`, `players.get`, `players.lists`: `players.read`.
 - `players.action`: `players.manage`.
 - `users.list`: `users.read`.
@@ -274,12 +298,49 @@ Each call needs a permission:
 
 `console.socket` (a live console connection) and `players.lists` (ops and whitelist) are only available here, through `c.panel.call`, not in the browser.
 
-Failed calls throw an error with a `code` and `message`, for example `plugin_permission` when your plugin lacks the permission.
+Failed calls throw an error with a `code` and `message`, for example `plugin_permission` when your plugin lacks the permission, or `plugin_scope` for a server outside its scope.
+
+## Files {#files}
+
+```ts
+const info = await c.panel.files.stat('rust0001', 'oxide/plugins/Kits.cs')
+await c.panel.files.mkdir('rust0001', 'oxide/data')
+await c.panel.files.rename('rust0001', 'old.cfg', 'cfg/server.cfg')
+await c.panel.files.copy('rust0001', 'cfg/server.cfg')
+await c.panel.files.delete('rust0001', ['logs/old.log'])
+await c.panel.files.compress('rust0001', ['oxide'], { format: 'tar.gz' })
+await c.panel.files.decompress('rust0001', 'oxide/pack.zip')
+const hits = await c.panel.files.search('rust0001', 'Kits', { dir: 'oxide' })
+await c.panel.files.writeBytes('rust0001', 'maps/custom.map', bytes)
+const got = await c.panel.files.pull('rust0001', 'https://umod.org/plugins/Kits.cs', { dir: 'oxide/plugins', sha256: '...' })
+```
+
+- `stat` returns `null` for a missing path.
+- `delete` moves files to the server's trash unless you pass `{ trash: false }`.
+- `writeBytes` takes a `Uint8Array` up to 16 MB.
+- `pull` downloads a file on the node. The URL must be `https` with no user name or password, and its host must be in your manifest's `network` list. The panel checks this before the node sees the URL.
+- Pass `sha256` or `sha512` as hex to `pull` so the node checks the file. `verified` in the result says whether it did.
+
+## Startup and reinstall {#startup}
+
+```ts
+const s = await c.panel.servers.startup.get('rust0001')
+const vars = await c.panel.servers.variables.get('rust0001')
+await c.panel.servers.variables.set('rust0001', { WORLD_SIZE: '4000' })
+await c.panel.servers.reinstall('rust0001')
+const r = await c.panel.servers.waitFor('rust0001', 'running', 120_000)
+```
+
+`variables.set` only changes variables the owner may edit. Variables that are hidden or locked for owners also need `servers.startup.admin`, and even then only work in jobs, events and `start`, or in a route used by an admin.
+
+`waitFor` waits for `running`, `offline`, `starting`, `stopping` or `installed`, for up to 5 minutes, and returns `{ state, reached }`. It stops early if an install fails.
 
 ## Who a call runs as {#runs-as}
 
 - **In a route**, as the signed-in user. A plugin can never do more than that person. Someone who cannot see a server gets "not found", and a non-admin calling `users.list` gets "forbidden".
-- **In jobs, events and start**, as the plugin, with only its granted permissions. The call uses the access of the admin who turned the plugin on. If that admin is removed or loses admin, these calls fail until an admin turns the plugin on again.
+- **In jobs, events and start**, as the plugin itself. This identity has exactly the plugin's granted permissions and only reaches the servers in its scope. It does not borrow any admin's access, so it keeps working when the admin who turned the plugin on leaves, and it can never do more than its grants.
+
+The activity log shows the plugin's id as the actor for background calls. A live console connection is only available in routes.
 
 Plugins without `jobs` or `events` cannot make calls outside a route at all.
 
