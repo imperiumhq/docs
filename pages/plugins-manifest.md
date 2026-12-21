@@ -87,12 +87,16 @@ Admins see this list on install, and again on any update that adds one. The pane
 - `console.read`: read recent console lines with `console.logs`. On the backend it also allows a live console connection with `c.panel.call('console.socket')`.
 - `console.write`: send console commands with `console.send`.
 - `game.rcon`: run commands over the game's RCON with `game.rcon`. The panel signs in with the server's RCON password for the plugin, so admins see this as a risky permission.
-- `files.read`: list, read, stat and search server files with `files.list`, `files.read`, `files.stat` and `files.search`.
-- `files.write`: write, upload, move and delete server files with `files.write`, `files.writeBytes`, `files.mkdir`, `files.rename`, `files.copy`, `files.delete`, `files.compress`, `files.decompress` and `files.pull`.
+- `files.read`: list, read, stat and search server files with `files.list`, `files.read`, `files.readBytes`, `files.stat` and `files.search`.
+- `files.write`: write, upload, move and delete server files with `files.write`, `files.writeBytes`, `files.mkdir`, `files.rename`, `files.copy`, `files.delete`, `files.compress`, `files.decompress`, `files.pull` and file tasks.
 - `players.read`: the player list and player details, with `players.list` and `players.get`. On the backend it also allows ops and whitelist with `c.panel.call('players.lists')`.
 - `players.manage`: player actions such as message, kick, ban and whitelist, with `players.action`.
-- `servers.startup`: read the startup command with `servers.startup.get`, and read and change startup variables with `servers.variables.get` and `servers.variables.set`.
-- `servers.startup.admin`: together with `servers.startup`, also read and change variables that are hidden or locked for owners. Needs `servers.startup`.
+- `servers.startup`: read the startup command with `servers.startup.get`, and read and change startup variables with `servers.variables.get` and `servers.variables.set`. It also covers switching between the template's images and saying what is installed.
+- `servers.startup.admin`: together with `servers.startup`, also read and change variables that are hidden or locked for owners, and use images that are not on the template's list. Needs `servers.startup`.
+- `servers.backups`: list and make backups within the server's limit.
+- `servers.content`: read the panel's content list once, for games named in `games`, with `servers.content.export`.
+- `databases.read`: list a server's databases without passwords, with `databases.list`.
+- `databases.passwords`: also read their passwords. Admins see this as a risky permission. Needs `databases.read`.
 - `servers.reinstall`: run the install script again with `servers.reinstall`.
 - `users.read`: list panel users with `users.list`. Only works for admins. Also needed for `user.created`.
 - `nodes.read`: list nodes with `nodes.list`. Only works for admins.
@@ -121,6 +125,7 @@ The types, and the extra fields each one takes:
 - `select`: one of the option values. Takes `options`, 1 to 100 `{ value, label }` pairs, and `default`.
 - `color`: a color like `#2563ff`. Takes `default`.
 - `secret`: text up to 4096 characters, sealed, and only readable by your backend. Takes no `default`.
+- `host`: a host or `https` address an admin allows this plugin to reach. Takes `for`, and no `default`.
 
 ```json
 "settings": [
@@ -139,6 +144,12 @@ Your backend reads server settings with `ctx.server.settings`, the browser with 
 
 ```json
 { "key": "licenseKey", "type": "secret", "label": "Keymaster licence key", "scope": "server" }
+```
+
+A `host` setting lets an admin add a host you cannot know in advance, such as where they keep their own map model. It takes a host like `maps.example.com` or an `https` address on it, and adds that exact host, without its subdomains, to your plugin's own list. `for` says which list: `network` for `ctx.fetch` and `files.pull`, `images` for pictures, or both. Leave `for` out for `network`. Only `https` on the normal port works, the host must be public, and it stops working as soon as the admin clears the field. Your code reads the text the admin typed with `ctx.settings`. Host settings cannot have `scope: "server"`.
+
+```json
+{ "key": "modelUrl", "type": "host", "label": "Your own map model", "for": ["network"] }
 ```
 
 ## Server scope {#scope}

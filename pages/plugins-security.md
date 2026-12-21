@@ -73,7 +73,7 @@ A plugin with `games` or `match` only applies to matching servers. The panel enf
 
 ## Files from the internet {#pull}
 
-`files.pull` only accepts `https` URLs whose host is in the manifest's `network` list. The panel checks this, and that the host is public, before the node gets the URL. Pass a `sha256` or `sha512` digest for anything that runs, so a changed download is refused. `files.writeBytes` is capped at 16 MB per call.
+`files.pull` only accepts `https` URLs whose host is in the manifest's `network` list. The panel checks this, and that the host is public, before the node gets the URL. Pass a `sha256` or `sha512` digest for anything that runs, so a changed download is refused and deleted by the node. `files.writeBytes` is capped at 16 MB per call.
 
 The panel follows up to 5 redirects itself and checks every hop the same way, so a listed host cannot send the node to a private address. The only unlisted hosts allowed are GitHub's download hosts, and only right after an allowed `github.com` or `api.github.com`. `ctx.fetch` follows redirects under the same rules and drops `authorization` when the host changes.
 
@@ -87,7 +87,7 @@ Admins see `game.rcon` as a risky permission, because RCON is full control of th
 
 - The plugin never receives the password. The panel reads it from the server's startup variables.
 - The panel only connects to the server's own ports.
-- The person, or the plugin in the background, needs `console.send` on that server.
+- The person, or the plugin in the background, needs `console.send` on that server, except inside a player provider.
 - Every command goes into the server's activity log.
 - Commands are one line up to 1000 characters, output is capped at 64 KB, and each plugin gets 120 commands a minute per server.
 
@@ -95,7 +95,21 @@ Admins see `game.rcon` as a risky permission, because RCON is full control of th
 
 A player provider only answers for servers in its plugin's scope, and runs as the person using the page, so it never sees more than they can. The panel still records actions and bans itself.
 
+Inside a provider, console and RCON commands need the player permission for what the person is doing instead of `console.send`, only for that server and only while the call runs. Everywhere else plugins need `console.send`.
+
 A schedule made by a person is checked against that person every time it is due. If they lost access, were suspended or were deleted, the run is skipped and logged.
+
+## Hosts an admin adds {#hosts}
+
+A plugin can ask an admin for a host with a `host` setting. Only a full admin can fill it in, the panel shows which host it will allow, and the change is in the audit log. It adds that one host to that one plugin, over `https` on the normal port. The panel checks that the host is public when it is saved and again on every request, and clearing the field takes effect on the next request.
+
+## Links {#links}
+
+Frames never get `allow-popups`. `imperium.openLink` asks the panel instead, which only opens `http` and `https` addresses, only after a click, always with `noopener` and `noreferrer`, and shows the full address first unless the host is in the plugin's manifest.
+
+## Backups, images and databases {#backups}
+
+These calls go through the panel's own routes, so the server's backup limit and the person's rights apply. An image outside the template's list needs `servers.startup.admin` and an admin. Database passwords need their own permission, which admins see as risky, and the person's own right to see them. They are never written to the activity log, the audit log or the panel's own logs.
 
 ## Startup variables {#startup}
 
