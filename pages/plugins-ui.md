@@ -106,7 +106,7 @@ h('label', { class: 'imp-label' }, 'Note', h('textarea', { class: 'imp-field' })
 - `imp-field`: inputs and textareas. Textareas start at 84px and resize vertically.
 - `imp-label`: a label with its field under it.
 
-Forms submit normally, so `onsubmit` with `e.preventDefault()` works and Enter submits. The frame cannot navigate anywhere, so a form without a handler does nothing.
+Forms submit normally, so `onsubmit` with `e.preventDefault()` works and Enter submits. Always add a handler: the frame may not open other pages, and the panel stops a plugin whose frame leaves its page.
 
 ## Small things {#small}
 

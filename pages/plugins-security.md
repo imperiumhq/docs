@@ -26,7 +26,13 @@ When **trusted**:
 - Browser code loads into the panel itself and can register real Vue components.
 - Backend code runs in its own process in the same sandbox, but with the host's network, so it can make direct connections. `ctx.fetch` still needs the `network` permission and still refuses private addresses, but is not limited to the domains in `network`.
 
-In both cases permissions are enforced on every call. Trust is about how the code runs, not what it may do. A trusted plugin still only gets the permissions the admin approved, and still acts as the signed-in user.
+In both cases permissions are enforced on every call. Trust is about how the code runs, not what it may do. A trusted plugin still only gets the permissions the admin approved, and still acts as the signed-in user. It cannot embed other sites either, because the rule for frames counts for the whole panel page.
+
+### What the frame cannot promise {#frame-limits}
+
+The panel's page only lets its frames show the panel itself and Cloudflare's captcha, so a sandboxed plugin cannot open another site in its frame. A frame that leaves its page loses its connection to the panel. Requests, forms, workers and frames inside the frame are blocked too.
+
+That is a strong fence, not a perfect one. Browsers may look up host names that a page mentions, and not every browser lets a page turn off WebRTC. Code that sets out to do so can get small amounts of data out that way, without the `network` permission. Only give a plugin access to things you would trust its author with, and prefer verified plugins.
 
 ## The backend process {#process}
 
@@ -130,7 +136,7 @@ Secret settings are sealed with the panel's key, like the panel's own secrets. O
 ## What admins see {#admins}
 
 - **On install**, before anything runs: the name, id, version, author and description, every permission and network domain, whether it is verified and who signed it when, and the package's SHA-256. It stays off until an admin turns it on, which grants exactly those permissions.
-- **On update**: if the new version asks for permissions the old one did not have, it is turned off and the admin sees the new ones before turning it back on. Updates that add nothing keep running.
+- **On update**: if the new version asks for permissions, network hosts or picture hosts the old one did not have, it is turned off and the admin sees them before turning it back on. The same happens when a signed plugin gets an update without a signature or with another signer, and it is then no longer trusted. Updates that add nothing keep running.
 - **While it runs**: whether it is sandboxed or a plain process, its state and its latest log lines.
 - **If it keeps crashing**: after 5 crashes in 10 minutes it is turned off and every admin gets a notification.
 - **Every time it starts**: the panel checks the files on disk against the hashes from install and checks the signature again. If anything changed, it is turned off and admins are told why.

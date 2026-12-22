@@ -115,10 +115,10 @@ A revoked version cannot be installed or turned back on. Install a fixed version
 
 ## Updating {#updates}
 
-Use **Update** in the plugin's menu and pick the new `.imp`. It must have the same id, and the same or a higher version. Settings, stored data, approvals and the trusted switch are kept.
+Use **Update** in the plugin's menu and pick the new `.imp`. It must have the same id, and the same or a higher version. Settings, stored data and approvals are kept. The trusted switch is kept too, unless the update is not signed like the version before it.
 
 - If the new version asks for nothing new, it replaces the old one and keeps running.
-- If it asks for a new permission, it is turned off until you approve it again. The notice names the new permissions.
+- If it asks for a new permission or a new site, or is not signed like the version before it, it is turned off until you approve it again. The notice says why.
 - An older version is refused. Uninstall first to go back.
 - The exact same package twice is refused.
 

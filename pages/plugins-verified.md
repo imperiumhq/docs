@@ -27,7 +27,7 @@ The registry is the public repo [imperiumhq/registry](https://github.com/imperiu
 4. On merge, a workflow in the protected `signing` environment rebuilds from the same commit, checks the hash matches the one that was reviewed, and signs it.
 5. It publishes `<id>-<version>.imp` and `<id>-<version>.imp.sig` on a release named `<id>-<version>`, and updates the signed `index.json` and `revoked.json` on the release named `registry`, which is always marked latest.
 
-A new plugin, a new permission or a new network domain needs two maintainer approvals. A version that adds nothing new needs one.
+A new plugin, a new permission or a new network domain needs two maintainer approvals. A version that adds nothing new needs one. Imperium's own plugins, with an id that starts with `imperium.`, need one approval too. The registry only takes those at the commit that the version's tag in the imperiumhq repo points at.
 
 The signing key only lives as a secret in the `signing` environment, and only maintainers can approve a run.
 
