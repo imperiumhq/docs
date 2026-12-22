@@ -13,7 +13,7 @@ Every package has an `imperium.json` at its root. The panel checks it strictly o
   "name": "Player notes",
   "version": "1.2.0",
   "kind": "plugin",
-  "engine": ">=1.0.0",
+  "engine": ">=0.5.0-beta.2",
   "author": { "name": "Acme", "url": "https://example.net", "email": "dev@example.net" },
   "description": "Staff notes on players.",
   "homepage": "https://example.net/notes",

@@ -26,7 +26,7 @@ The manifest asks for what the code below uses:
   "name": "Player notes",
   "version": "1.0.0",
   "kind": "plugin",
-  "engine": ">=1.0.0",
+  "engine": ">=0.5.0-beta.2",
   "permissions": ["servers.read", "console.write", "storage", "routes", "jobs", "events", "network"],
   "network": ["hooks.example.net"],
   "server": "server.js",
