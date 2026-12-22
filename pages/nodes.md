@@ -54,11 +54,11 @@ sudo systemctl restart imperiumd
 
 - `allowed_mounts` are the folders that servers may get as a mount. Without it, no server gets any.
 - `servers_can_reach_each_other` lets servers on this machine talk to each other directly. See [Limits](/docs/servers#limits) before you turn it on.
-- `trash_days` is how long deleted files stay in the trash. `0` keeps them until someone empties it.
-- `over_disk` is `stop` or `warn`, for servers that use more disk than they may.
+- `trash_days` is how long deleted files stay in the trash. `0` keeps them until someone empties it, or until a server at its disk limit needs the room.
+- `over_disk` is `stop` or `warn`, for servers that use more disk than they may. Servers that are over their limit when they first get one have 7 days.
 - `pids_limit` is how many processes and threads a server may have when it has no limit of its own.
 
-The daemon does not start with a name it does not know, so check the spelling. `sudo journalctl -u imperiumd -n 20` says which line is wrong.
+These settings are new in 0.5.0-beta.2, so update the node before you add them. The daemon does not start with a name it does not know, so check the spelling. `sudo journalctl -u imperiumd -n 20` says which line is wrong.
 
 ## Mounts {#mounts}
 

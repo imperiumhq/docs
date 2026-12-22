@@ -40,9 +40,9 @@ Flags work as `--flag value` or `--flag=value`. With `--yes`, or when no termina
 
 ## Everything else {#other}
 
-- `--version 0.5.0-beta.1` installs a given version. The default is the latest beta.
+- `--version 0.5.0-beta.2` installs a given version. The default is the latest beta. A version that was withdrawn is refused.
 - `--channel beta` picks the release channel. Only beta exists for now.
 - `--dry-run` checks the machine and prints the plan without changing anything.
 - `--no-firewall` leaves ufw and firewalld alone.
-- `--uninstall` removes Imperium and keeps its data. Add `--purge` to delete the data too. See [Upgrading and removing](/docs/upgrading).
+- `--uninstall` removes Imperium and keeps its data. Add `--purge` to delete the data too. With a terminal it asks you to type `delete` first. See [Upgrading and removing](/docs/upgrading).
 - `--help` lists the flags.

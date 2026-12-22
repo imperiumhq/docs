@@ -11,7 +11,7 @@ While a backup is made, the Backups page shows how much of the server is packed.
 
 ![The Backups page with a size chart, the schedule and recent backups](../images/backups.webp "Scheduled backups go offsite to Backblaze B2, so a dead node loses nothing.")
 
-Version changes, wipes and framework installs take a backup first, so a bad update is never more than one click from undone.
+When you switch the game, change the version or install a modpack, tick **Back up first**. The panel then makes a backup before it changes anything, and you can go back to it.
 
 ## Schedules {#schedules}
 

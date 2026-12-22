@@ -79,7 +79,7 @@ sh install.sh
 The installer for 0.5.0-beta.1 has this SHA-256 checksum. Compare it with `sha256sum install.sh`:
 
 ```text title="SHA-256"
-002c53e7caa77d0e0264eda51521b124ef0315f4064c50ad2013166116290339
+71e015bc62f1e0ec2a7404627080e95292d5a4e6191e9b1d832577c3e4c7f102
 ```
 
-Each version of the script is kept in the [rcon.sh repository](https://github.com/luckyz-z/rcon.sh) under `installer/install.sh`. The daemon binary it downloads is checked against the release's `SHA256SUMS` before it is installed.
+Each version of the script is kept in the [rcon.sh repository](https://github.com/luckyz-z/rcon.sh) under `installer/install.sh`. It only installs versions from Imperium's signed list of releases, and checks every image and the daemon against that list first. 0.5.0-beta.1 is older than the list, so its checksums are in the script.
