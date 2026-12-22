@@ -10,7 +10,7 @@ The move has two halves. First the import copies the data of the old panel into 
 Imperium only reads from the old panel. It never writes to it, so you can stop halfway and keep using it.
 
 - **Players** notice one restart per server. Addresses and ports stay the same.
-- **Customers** sign in to the new panel with the password they have. SFTP names and passwords stay the same too.
+- **Customers** sign in to the new panel with the password they have. SFTP names stay the same too, and SSH keys keep working. SFTP passwords work once the panel has https.
 - **You** can undo the import, and send a machine back to Wings, for as long as Wings is installed on it.
 
 ## What comes over {#what}
@@ -109,7 +109,7 @@ The folders of the servers stay in `/var/lib/pterodactyl/volumes`. Do not delete
 
 This needs the `APP_KEY`, because it holds the key of the old node. The address of the server changes, so update DNS records and tell your players. The old files stay on the old machine.
 
-**Put back** deletes the copy on the new node and uses the old files again. Restart Wings on the old machine afterwards with `systemctl restart wings`, because it locks a server it has sent.
+**Put back** deletes the copy on the new node and uses the old files again. Restart Wings on the old machine afterwards with `systemctl restart wings`, because it locks a server it has sent. The server can be off afterwards, so start it in the old panel.
 
 ## Go back to Wings {#rollback}
 
@@ -119,7 +119,7 @@ To send a whole machine back, run this on it:
 sudo imperiumd wings rollback
 ```
 
-Wings starts again, takes back its SFTP port, and gets every server one by one, with everything that changed since the move. Then Imperium is removed from the machine, and the old panel is in charge again. Turn its maintenance mode off.
+Wings starts again, takes back its SFTP port, and gets every server one by one, with everything that changed since the move. Then Imperium's service stops, and the old panel is in charge again. The `imperiumd` program, its certificate and the folder `/var/lib/imperium/games` stay on the machine. Your servers don't need that folder any more, but backups you made on Imperium can still be in it. Save those before you delete anything. Turn its maintenance mode off.
 
 Servers you made on Imperium after the move are not known to Wings. The command names them and stops. Move them to another node first, or add `--leave-new` to stop them and keep only their files.
 
