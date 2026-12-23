@@ -40,7 +40,7 @@ Flags work as `--flag value` or `--flag=value`. With `--yes`, or when no termina
 
 ## Everything else {#other}
 
-- `--version 0.5.0-beta.2` installs a given version. The default is the latest beta. A version that was withdrawn is refused.
+- `--version 0.5.0-beta.2.1` installs a given version. The default is the latest beta. A version that was withdrawn is refused.
 - `--channel beta` picks the release channel. Only beta exists for now.
 - `--dry-run` checks the machine and prints the plan without changing anything.
 - `--no-firewall` leaves ufw and firewalld alone.

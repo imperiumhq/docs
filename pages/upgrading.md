@@ -20,7 +20,7 @@ To change the domain or the certificate, run it again with the new `--domain`, o
 To move to a given version:
 
 ```sh title="Terminal"
-curl -fsSL https://rcon.sh | sh -s -- --version 0.5.0-beta.2
+curl -fsSL https://rcon.sh | sh -s -- --version 0.5.0-beta.2.1
 ```
 
 ## From beta.1 to beta.2 {#beta-2}
